@@ -19,6 +19,7 @@ import { HostRefusalSheetHost } from "@/hosts/host-refusal-sheet";
 import { useActiveWorkspaceExplorerIntent } from "@/shell-layout/use-active-workspace-explorer-intent";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
 import { useUsageInSidebar } from "@/usage";
+import { shownSidebarItems, useSidebarArrangement } from "@/sidebar-nav";
 import { ComposerEditingSessionsProvider } from "@/composer/editing-session";
 import { SheetHostScope } from "@/components/ui/isolated-bottom-sheet-modal";
 import "@/styles/unistyles";
@@ -415,6 +416,10 @@ function AppShellLayoutProvider({
   const explorerIntent = useActiveWorkspaceExplorerIntent({ enabled: isWorkspaceRoute });
   const hasTopLeftWindowControls = useHasWindowChromeObstruction("top-left");
   const { inSidebar: leadingUsageItemShown } = useUsageInSidebar();
+  const { arrangement } = useSidebarArrangement("wide");
+  const leadingPluginIconsShown = shownSidebarItems(arrangement.footer).some(
+    (item) => item.kind === "plugin" && item.group.kind === "icon",
+  );
   const hasMountedSidebar = useLatchedBoolean(chromeEnabled);
 
   const intent = useMemo<ShellIntent>(
@@ -431,6 +436,7 @@ function AppShellLayoutProvider({
       floatingHeaderEligible: isWorkspaceRoute,
       hasTopLeftWindowControls,
       leadingUsageItemShown,
+      leadingPluginIconsShown,
       leadingMounted: hasMountedSidebar,
       consumesWideTopInset: isWeb,
     }),
@@ -445,6 +451,7 @@ function AppShellLayoutProvider({
       isWorkspaceFocusModeEnabled,
       isWorkspaceRoute,
       leadingPreferredWidth,
+      leadingPluginIconsShown,
       leadingUsageItemShown,
       leadingWantedDocked,
       mobilePanelTarget,

@@ -61,6 +61,7 @@ export interface ShellIntent {
   readonly hasTopLeftWindowControls: boolean;
   /** True when the leading sidebar's Usage row is shown above the footer icon line. */
   readonly leadingUsageItemShown?: boolean;
+  readonly leadingPluginIconsShown?: boolean;
   /** True when the leading region has been mounted for docked presentation (default true). */
   readonly leadingMounted?: boolean;
   /** Optional pointer-capability override for pure solver tests. */
