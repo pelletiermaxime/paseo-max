@@ -1264,6 +1264,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
     textSource,
     editText,
     replaceText,
+    insertTextIfEmpty,
     textReplacement,
     attachments,
     setAttachments,
@@ -1278,6 +1279,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
       textSource,
       editText,
       replaceText,
+      insertTextIfEmpty,
       textReplacement,
       attachments,
       setAttachments,
@@ -1291,6 +1293,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
       textSource,
       editText,
       replaceText,
+      insertTextIfEmpty,
       textReplacement,
       attachments,
       setAttachments,
@@ -1852,6 +1855,7 @@ interface AgentComposerSurfaceProps {
   attachmentScopeKeys?: readonly string[];
   onOpenWorkspaceAttachment?: (attachment: WorkspaceComposerAttachment) => void;
   autoFocus: boolean;
+  allowPluginSuggestions?: boolean;
   inputMode?: ComposerInputMode;
   placeholder?: string;
 }
@@ -1873,6 +1877,7 @@ function AgentComposer({
   attachmentScopeKeys,
   onOpenWorkspaceAttachment,
   autoFocus,
+  allowPluginSuggestions,
   inputMode,
   placeholder,
 }: AgentComposerProps & AgentComposerSurfaceProps) {
@@ -1891,6 +1896,11 @@ function AgentComposer({
         isPaneFocused={isPaneFocused}
         textSource={agentInputDraft.textSource}
         onChangeText={agentInputDraft.editText}
+        onInsertDraftText={
+          allowPluginSuggestions && agentInputDraft.isHydrated
+            ? agentInputDraft.insertTextIfEmpty
+            : undefined
+        }
         textReplacement={agentInputDraft.textReplacement}
         attachments={agentInputDraft.attachments}
         attachmentScopeKeys={attachmentScopeKeys}
@@ -1996,6 +2006,7 @@ function PaneAgentComposer(props: AgentComposerProps) {
       attachmentScopeKeys={attachmentScopeKeys}
       onOpenWorkspaceAttachment={handleOpenWorkspaceAttachment}
       autoFocus
+      allowPluginSuggestions
     />
   );
 }
