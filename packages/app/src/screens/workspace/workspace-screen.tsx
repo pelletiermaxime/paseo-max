@@ -3,6 +3,7 @@ import {
   type WorkspaceCompactHeaderTabs,
 } from "./adaptive-workspace-chrome";
 import { planTimelineTailFetch } from "@/timeline/timeline-sync-plan";
+import { viewBrowserWorkspace } from "@/desktop/browser/hibernation";
 import { useHostFeature } from "@/runtime/host-features";
 import {
   AssistantFileLinkResolverProvider,
@@ -427,6 +428,11 @@ export const WorkspaceScreen = memo(function WorkspaceScreen({
   // every panel, and the panels render readers.
   ensurePanelsRegistered();
   const navigationFocused = useIsFocused();
+  const workspaceVisible = isRouteFocused ?? navigationFocused;
+  useEffect(() => {
+    if (!workspaceVisible) return;
+    return viewBrowserWorkspace({ serverId, workspaceId });
+  }, [serverId, workspaceId, workspaceVisible]);
   useEffect(() => {
     traceInstant("paseo.workspace.mount", { serverId, workspaceId });
     return () => {
