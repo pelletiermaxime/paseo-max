@@ -1424,6 +1424,19 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 
 未知的 Provider 会渲染 Paseo 的标准 Provider 回退图标。
 
+### 显示输入框建议 {#show-a-composer-suggestion-in-paseo-max}
+
+`client.composer?.suggestText({ serverId, agentId, text })` 在当前应用窗口中，向指定主机和代理的空输入框显示浅色建议。
+建议不属于草稿，也不会启用发送按钮。聚焦输入框后，按 Tab 或右方向键接受为可编辑草稿；按 Escape 或开始输入可取消建议。
+目前仅支持键盘接受，没有触摸接受按钮。接受后使用普通草稿持久化；未接受的建议不会保存，卸载插件或离开会话时会消失。
+
+请检测 `client.composer` 是否存在。旧版应用不提供此能力。成功结果是 `{ status: "suggested", remove() }`；移除函数只取消该建议。
+已有文字（包括空白）、附件、上传任务或正在提交的消息都会阻止操作。显示和接受时都会重新检查目标和草稿。
+插件负责建议生成、缓存和触发时机；Paseo 只负责显示与接受。
+SDK 导出 `PluginComposerSuggestions`、`PluginComposerSuggestionInput` 和 `PluginComposerSuggestionResult`。
+预期拒绝状态为 `draft-not-empty`、`composer-unavailable` 或 `submission-in-progress`。
+完整类型与示例见[英文参考](./reference.md#show-a-composer-suggestion-in-paseo-max)。
+
 ## 聊天底部栏项 {#chat-footer-items}
 
 `client.addChatFooterItem({ id, Component })` 会在插件所在主机上每个可交互的滚动聊天底部注册一个按 Agent 渲染的组件，并返回一个清理函数。适用于随对话一起滚动、而不是固定悬停在 Composer 上方的实时 Agent 状态、后续提示或操作卡片。

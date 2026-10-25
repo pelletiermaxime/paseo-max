@@ -152,6 +152,10 @@ export interface ComposerKeyPressEvent {
   key: string;
   /** Shift, Alt, Ctrl, or Meta was held. */
   hasModifier: boolean;
+  shiftKey?: boolean;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
   preventDefault: () => void;
   input: ComposerInputSnapshot;
 }
@@ -489,6 +493,10 @@ function handleDesktopKeyPressImpl(
     const handled = ctx.onKeyPressCallback({
       key: event.nativeEvent.key,
       hasModifier: Boolean(shiftKey || metaKey || ctrlKey || altKey),
+      shiftKey: event.nativeEvent.shiftKey,
+      metaKey: event.nativeEvent.metaKey,
+      ctrlKey: event.nativeEvent.ctrlKey,
+      altKey: event.nativeEvent.altKey,
       preventDefault: () => event.preventDefault(),
       input: ctx.input,
     });
@@ -1599,7 +1607,9 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         selectionRef.current = selection;
         textInputRef.current?.replaceText(textReplacement.text, selection);
       } else {
-        textInputRef.current?.replaceText(textReplacement.text);
+        const selection = { start: textReplacement.text.length, end: textReplacement.text.length };
+        selectionRef.current = selection;
+        textInputRef.current?.replaceText(textReplacement.text, selection);
       }
     }, [textReplacement, updateComposerHeightForText, updateLiveTextPresence]);
 
