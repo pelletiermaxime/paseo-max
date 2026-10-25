@@ -806,6 +806,25 @@ export function TabStrip({
   const panelActive = useRetainedPanelActive();
   const newTabKeys = useShortcutKeys("paseo.workspace.tab.menu.open");
   const tabDrag = useWorkspaceTabDrag();
+  const tabsWheelRef = useRef<View>(null);
+  useEffect(() => {
+    if (!isWeb || !panelActive || tabs.length < 2) return;
+    const node = tabsWheelRef.current;
+    if (!(node instanceof HTMLElement)) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (event.buttons || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const index = tabs.findIndex((item) => item.isActive);
+      if (index < 0) return;
+      event.preventDefault();
+      // Selection reveals the new tab. Don't also pan the overflowing strip by deltaY.
+      event.stopPropagation();
+      const next = tabs[index + Math.sign(event.deltaY)];
+      if (next) onSelect(next.tab.tabId);
+    };
+    node.addEventListener("wheel", handleWheel, { passive: false, capture: true });
+    return () => node.removeEventListener("wheel", handleWheel, true);
+  }, [panelActive, tabs, onSelect]);
 
   const layoutMetrics = useMemo(
     () =>
@@ -973,7 +992,7 @@ export function TabStrip({
       onPointerLeave={clearPointer}
     >
       <WorkspaceExitFocusModeButton visible={focusModeEnabled} onPress={onExitFocusMode} />
-      <View style={styles.tabsScrollContainer}>
+      <View ref={tabsWheelRef} style={styles.tabsScrollContainer}>
         {layout.requiresHorizontalScrollFallback ? (
           <OverflowTabScrollView scroll={tabsScroll} rail={rail}>
             <SortableList
