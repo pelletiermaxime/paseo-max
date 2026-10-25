@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
 import { getOpenAgentTabLabel } from "@getpaseo/protocol/agent-labels";
 import { createStore } from "zustand/vanilla";
+import { forgetBrowserHibernation } from "@/desktop/browser/hibernation";
 import { getDesktopHost } from "@/desktop/host";
 import { removeResidentBrowserWebview } from "@/desktop/browser/resident-webviews";
 import { useBrowserStore } from "@/desktop/browser/store";
@@ -113,6 +114,7 @@ function removeTab(workspaceKey: string, tabId: string, target: WorkspaceTabTarg
   }
   if (target.kind === "browser") {
     const { browserId } = target;
+    forgetBrowserHibernation(browserId);
     useBrowserStore.getState().removeBrowser(browserId);
     removeResidentBrowserWebview(browserId);
     void getDesktopHost()?.browser?.unregisterWorkspaceBrowser?.(browserId);
