@@ -156,6 +156,10 @@ export interface ComposerKeyPressEvent {
   key: string;
   /** Shift, Alt, Ctrl, or Meta was held. */
   hasModifier: boolean;
+  shiftKey?: boolean;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
   preventDefault: () => void;
   input: ComposerInputSnapshot;
 }
@@ -462,13 +466,17 @@ function handleDesktopKeyPressImpl(event: PromptKeyEvent, ctx: DesktopKeyPressCo
     const handled = ctx.onKeyPressCallback({
       key: event.key,
       hasModifier: shiftKey || metaKey || ctrlKey || altKey,
+      shiftKey,
+      metaKey,
+      ctrlKey,
+      altKey,
       preventDefault: () => event.preventDefault(),
       input: event.snapshot,
     });
     if (handled) return;
   }
 
-  if (event.key !== "Enter") return;
+  if (!supportsConfigurableComposerSendKeys || event.key !== "Enter") return;
 
   const action = resolveMessageInputEnterAction({
     submitOnEnter: ctx.submitOnEnter,
@@ -1834,7 +1842,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     );
 
     const hasHardwareKeyboard = useHardwareKeyboardPresent();
-    const shouldHandleKeyPress = supportsConfigurableComposerSendKeys;
     const shouldSubmitOnEnter = resolveShouldSubmitOnEnter({
       supportsConfigurableComposerSendKeys,
       hasHardwareKeyboard,
@@ -2138,7 +2145,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
               !hasEmptyResult && !isDictating && !isRealtimeVoiceForCurrentAgent && !disabled
             }
             reserveEnter={composerSubmitBehavior === "submit"}
-            onKeyPress={shouldHandleKeyPress ? handleDesktopKeyPress : undefined}
+            onKeyPress={handleDesktopKeyPress}
             onSelectionChange={handleSelectionChange}
             onPaste={handlePaste}
             onPasteError={handlePasteError}
@@ -2177,7 +2184,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         isRealtimeVoiceForCurrentAgent,
         disabled,
         composerSubmitBehavior,
-        shouldHandleKeyPress,
         handleDesktopKeyPress,
         handleSelectionChange,
         handlePaste,

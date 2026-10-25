@@ -32,6 +32,12 @@ When an author-facing import changes, update the public reference, migration gui
 - Never await a notification inside an agent mutation. The handler can prompt that agent or answer its permission, which deadlocks.
 - The same applies inside an agent's lifecycle lane. An `agent.open.before` hook that awaits a write to the agent being opened waits on itself.
 
+## Composer suggestions
+
+The optional client-local [`composer.suggestText` API](../public-docs/plugins/reference.md#show-a-composer-suggestion-in-paseo-max)
+shows faint text in the shared composer for keyboard acceptance. Generation stays in the plugin;
+acceptance uses the ordinary draft owner. No daemon RPC or broadcast is involved.
+
 ## Client workspace resources
 
 Client plugins can request desktop browser hibernation with the optional
