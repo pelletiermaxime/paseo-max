@@ -145,7 +145,11 @@ import {
   executePluginClientSlashCommand,
   resolvePluginClientSlashCommand,
 } from "@/plugins/client-slash-commands/model";
-import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
+import {
+  isHostRuntimeConnected,
+  useHostRuntimeClient,
+  useHostRuntimeIsConnected,
+} from "@/runtime/host-runtime";
 import {
   deleteAttachments,
   persistAttachmentFromBlob,
@@ -158,6 +162,13 @@ import { useIsInputLive } from "./input/use-input-live";
 import type { MessageInputKeyboardActionKind } from "./input/state";
 import { resolveActiveSendBehavior } from "./input/state";
 import type { ActionDeclined, ActionInvocation } from "@/actions";
+import {
+  acceptComposerSuggestion,
+  checkComposerSuggestion,
+  ComposerSuggestion,
+  isSuggestionAcceptKey,
+  pluginComposerRegistry,
+} from "./plugin-suggestions";
 import { submitAgentInput } from "@/composer/submit";
 import { ComposerRecall } from "@/composer/recall";
 import { createMessageSubmissionWriter } from "@/composer/submission/writer";
@@ -591,6 +602,8 @@ interface ComposerProps {
   blurOnSubmit?: boolean;
   textSource: ComposerTextSource;
   onChangeText: (text: string) => void;
+  /** Hydrated agent draft owner; atomically refuses existing text or attachments. */
+  onInsertDraftText?: (text: string) => boolean;
   textReplacement: TextReplacement;
   attachments: UserComposerAttachment[];
   attachmentScopeKeys?: readonly string[];
@@ -1055,6 +1068,7 @@ function ComposerContentImpl({
   blurOnSubmit = false,
   textSource,
   onChangeText,
+  onInsertDraftText,
   textReplacement,
   attachments,
   attachmentScopeKeys = EMPTY_ATTACHMENT_SCOPE_KEYS,
@@ -1178,7 +1192,11 @@ function ComposerContentImpl({
   const { finePointer: hasFinePointer } = usePointerCapabilities();
   const isDesktopLayout = resolveIsDesktopWebBreakpoint(isCompactLayout);
   const messagePlaceholder = resolveMessagePlaceholder(inputMode, isDesktopLayout, t, placeholder);
-  const setUserInput = onChangeText;
+  const hasText = useSyncExternalStore(
+    textSource.subscribe,
+    () => textSource.getSnapshot().trim().length > 0,
+    () => textSource.getSnapshot().trim().length > 0,
+  );
   const workspaceAttachments = useWorkspaceAttachmentsForScopes(attachmentScopeKeys);
   const {
     selectedAttachments,
@@ -1246,14 +1264,12 @@ function ComposerContentImpl({
   // Sends, uploads and pastes outlive a switch, so each is tracked under the target that began it.
   const [processingTargets, setProcessingTargets] = useState<ReadonlySet<string>>(() => new Set());
   const isProcessing = processingTargets.has(targetKey);
+  const processingRef = useRef(new Set<string>());
   const setIsProcessing = useCallback(
     (processing: boolean) => {
-      setProcessingTargets((current) => {
-        const next = new Set(current);
-        if (processing) next.add(targetKey);
-        else next.delete(targetKey);
-        return next;
-      });
+      if (processing) processingRef.current.add(targetKey);
+      else processingRef.current.delete(targetKey);
+      setProcessingTargets(new Set(processingRef.current));
     },
     [targetKey],
   );
@@ -1322,6 +1338,80 @@ function ComposerContentImpl({
     () => (isTargetShown() ? messageInputRef.current : null),
     [isTargetShown],
   );
+  const { isActiveComposer } = useComposerKeyboardScope();
+  const insertionInput = {
+    text: "",
+    editor: messageInputRef.current,
+    isSubmitting: isSubmitLoading || isProcessing,
+    hasAttachments: trayOccupied || hasExternalContent,
+    insertDraftText: onInsertDraftText ?? (() => false),
+  };
+  const insertionInputRef = useRef(insertionInput);
+  useLayoutEffect(() => {
+    insertionInputRef.current = insertionInput;
+  });
+  const suggestion = useMemo(
+    () =>
+      new ComposerSuggestion(
+        () => {
+          if (
+            !isTargetShown() ||
+            !isHostRuntimeConnected(getHostRuntimeStore().getSnapshot(serverId))
+          )
+            return "composer-unavailable";
+          return checkComposerSuggestion({
+            ...insertionInputRef.current,
+            editor: messageInputRef.current,
+            isSubmitting:
+              insertionInputRef.current.isSubmitting || processingRef.current.has(targetKey),
+          });
+        },
+        (text) => {
+          if (
+            !isTargetShown() ||
+            !isHostRuntimeConnected(getHostRuntimeStore().getSnapshot(serverId))
+          )
+            return { status: "composer-unavailable" };
+          return acceptComposerSuggestion({
+            ...insertionInputRef.current,
+            editor: messageInputRef.current,
+            isSubmitting:
+              insertionInputRef.current.isSubmitting || processingRef.current.has(targetKey),
+            text,
+          });
+        },
+      ),
+    [serverId, targetKey, isTargetShown],
+  );
+  const suggestedText = useSyncExternalStore(
+    suggestion.subscribe,
+    suggestion.getSnapshot,
+    () => null,
+  );
+  const setUserInput = useCallback(
+    (text: string) => {
+      suggestion.dismiss();
+      onChangeText(text);
+    },
+    [suggestion, onChangeText],
+  );
+  useLayoutEffect(() => {
+    if (hasText || insertionInput.hasAttachments || insertionInput.isSubmitting)
+      suggestion.dismiss();
+  }, [suggestion, hasText, insertionInput.hasAttachments, insertionInput.isSubmitting]);
+  useLayoutEffect(() => {
+    if (!isActiveComposer || !isConnected || readOnly || !onInsertDraftText) return;
+    const unregister = pluginComposerRegistry.register({
+      serverId,
+      agentId,
+      suggestText: (text, signal) => suggestion.show(text, signal),
+    });
+    return () => {
+      unregister();
+      suggestion.dismiss();
+    };
+  }, [serverId, agentId, isActiveComposer, isConnected, readOnly, onInsertDraftText, suggestion]);
+
   const replaceUserInput = useCallback(
     (text: string, selection?: PromptSelection, options?: PromptReplaceOptions) => {
       const input = boundInput();
@@ -1348,7 +1438,7 @@ function ComposerContentImpl({
   );
   const isInputLive = useIsInputLive(messageInputRef);
   const isPanelActive = useRetainedPanelActive();
-  const { isActiveComposer, reportInputFocus } = useComposerKeyboardScope();
+  const { reportInputFocus } = useComposerKeyboardScope();
   const inputRevealed = isPanelActive && isActiveComposer;
   const isActiveComposerRef = useRef(isActiveComposer);
   isActiveComposerRef.current = isActiveComposer;
@@ -2048,6 +2138,19 @@ function ComposerContentImpl({
   // An open autocomplete owns the arrows; otherwise they may recall sent messages.
   const handleCommandKeyPress = useCallback(
     (event: ComposerKeyPressEvent) => {
+      if (suggestion.getSnapshot() !== null) {
+        if (isSuggestionAcceptKey(event) && event.input.text.length === 0) {
+          const result = suggestion.accept();
+          if (result?.status === "inserted") {
+            event.preventDefault();
+            return true;
+          }
+        } else if (event.key === "Escape") {
+          suggestion.dismiss();
+          event.preventDefault();
+          return true;
+        }
+      }
       if (autocompleteRef.current?.onKeyPress(event)) return true;
       const recalledText = recall.handleKeyPress(event, () =>
         selectAgentSentMessages(useSessionStore.getState().sessions[serverId], agentId),
@@ -2058,7 +2161,7 @@ function ComposerContentImpl({
       replaceUserInput(recalledText, undefined, { undoable: true });
       return true;
     },
-    [agentId, recall, replaceUserInput, serverId],
+    [agentId, recall, replaceUserInput, serverId, suggestion],
   );
 
   const cancelButtonStyle = useCallback(
@@ -2516,7 +2619,7 @@ function ComposerContentImpl({
         onPasteImages={mode.showAttachments ? stableHandleNativePasteImages : undefined}
         client={client}
         isReadyForDictation={isDictationReady}
-        placeholder={messagePlaceholder}
+        placeholder={suggestedText ?? messagePlaceholder}
         autoFocus={messageInputAutoFocus}
         autoFocusKey={messageInputAutoFocus ? `${targetKey}:${autoFocusKey ?? ""}` : undefined}
         disabled={isSubmitLoading}
