@@ -41,6 +41,8 @@ Build only on the registrations below. If no registration fits what the user wan
 
 Register these on `client` in `index.client.tsx`. Each returns a remover. `addHeaderButton` and `addComposerPill` return `{ update, remove }` instead.
 
+Paseo Max also provides the optional [`addSidebarFooterIcon`](../../public-docs/plugins/reference.md#compact-footer-icons-in-paseo-max) registration. Feature-detect it and provide a footer-row fallback.
+
 | Registration                                    | Use it for                                                                                                                   | Docs section                                 | Example                             |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------- |
 | `addScreen`                                     | A full page of plugin UI. Open it with `openScreen({ screenId, params })`.                                                   | Reference > Screens and sidebar items        | `hosts`                             |
