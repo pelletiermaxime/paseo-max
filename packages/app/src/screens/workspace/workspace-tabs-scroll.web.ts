@@ -39,7 +39,8 @@ export function useWorkspaceTabsScroll(
       viewportEnd: right,
     });
     if (delta !== null) {
-      strip.scrollLeft += delta;
+      // Fractional tab widths can leave an edge clipped when scrollLeft rounds to pixels.
+      strip.scrollLeft += delta < 0 ? Math.floor(delta) : Math.ceil(delta);
     }
   }, [enabled, activeTabKey]);
 
