@@ -1,4 +1,5 @@
 import { memo, useEffect } from "react";
+import { viewBrowserWorkspace } from "@/desktop/browser/hibernation";
 import invariant from "tiny-invariant";
 import { ensurePanelsRegistered } from "@/panels/register-panels";
 import { traceInstant } from "@/performance/native-trace";
@@ -32,11 +33,15 @@ export const WorkspaceScreen = memo(function WorkspaceScreen({
   // panels before any of them renders. A reader importing the registration instead would import
   // every panel, and the panels render readers.
   ensurePanelsRegistered();
+  const { serverId, workspaceId } = workspace;
   useEffect(() => {
-    const { serverId, workspaceId } = workspace;
+    if (!isFocused) return;
+    return viewBrowserWorkspace({ serverId, workspaceId });
+  }, [isFocused, serverId, workspaceId]);
+  useEffect(() => {
     traceInstant("paseo.workspace.mount", { serverId, workspaceId });
     return () => traceInstant("paseo.workspace.unmount", { serverId, workspaceId });
-  }, [workspace]);
+  }, [serverId, workspaceId]);
   return (
     <WorkspaceProvider workspace={workspace}>
       <WorkspaceScreenModelProvider model={model}>

@@ -32,6 +32,11 @@ When an author-facing import changes, update the public reference, migration gui
 - Never await a notification inside an agent mutation. The handler can prompt that agent or answer its permission, which deadlocks.
 - The same applies inside an agent's lifecycle lane. An `agent.open.before` hook that awaits a write to the agent being opened waits on itself.
 
+## Client workspace resources
+
+Client plugins can request desktop browser hibernation with the optional
+[`workspaceResources` API](../public-docs/reference/plugins.md#hibernate-inactive-workspace-browsers).
+
 ## Built-in plugins
 
 A built-in can import only host modules and Node built-ins. It ships outside the desktop app archive, where no npm dependency resolves. The dist build test cannot catch this, because it resolves through the repository's `node_modules`.
