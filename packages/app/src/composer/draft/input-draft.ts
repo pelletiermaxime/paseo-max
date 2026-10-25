@@ -66,6 +66,7 @@ export interface AgentInputDraft {
   editText: (text: string) => void;
   replaceText: (text: string) => void;
   restoreIfEmpty: (draft: DraftInput) => boolean;
+  insertTextIfEmpty: (text: string) => boolean;
   textReplacement: TextReplacement;
   attachments: UserComposerAttachment[];
   setAttachments: (updater: AttachmentUpdater) => void;
@@ -187,6 +188,18 @@ export function useAgentInputDraft(input: UseAgentInputDraftInput): AgentInputDr
       return true;
     },
     [draftKey, publishTextReplacement],
+  );
+
+  const insertTextIfEmpty = useCallback(
+    (text: string): boolean => {
+      // Web edits can still be waiting for paint. Publish them before testing emptiness.
+      useDraftStore.getState().flushDraftText(draftKey);
+      const current = useDraftStore.getState().getDraftInput(draftKey);
+      if (current && (current.text.length > 0 || current.attachments.length > 0)) return false;
+      replaceText(text);
+      return true;
+    },
+    [draftKey, replaceText],
   );
 
   const setAttachments = useCallback(
@@ -395,6 +408,7 @@ export function useAgentInputDraft(input: UseAgentInputDraftInput): AgentInputDr
     editText,
     replaceText,
     restoreIfEmpty,
+    insertTextIfEmpty,
     textReplacement,
     attachments,
     setAttachments,
