@@ -267,6 +267,7 @@ export class PluginRegistry {
         settingsScreens: [],
         sidebarViews: [],
         sidebarItems: { header: [], footer: [] },
+        sidebarFooterIcons: [],
         legacySidebarItems: [],
         workspaceRowBadgeItems: [],
         filePanels: [],
