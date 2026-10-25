@@ -1,3 +1,4 @@
+import { useBrowserHibernated } from "@/desktop/browser/hibernation";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import React, {
   createContext,
@@ -381,6 +382,7 @@ function useMiddleClickClose(onClose: () => void) {
 }
 
 function TabHandleContent({
+  isHibernated,
   presentation,
   isHighlighted,
   backdrop,
@@ -388,6 +390,7 @@ function TabHandleContent({
   tabLabelStyle,
   modifiedTestId,
 }: {
+  isHibernated: boolean;
   presentation: WorkspaceTabPresentation;
   isHighlighted: boolean;
   backdrop: SurfaceBackdrop;
@@ -397,12 +400,15 @@ function TabHandleContent({
 }) {
   const { t } = useTranslation();
   const tabHandleDataSet = useMemo(
-    () => ({ statusBucket: presentation.statusBucket ?? "none" }),
-    [presentation.statusBucket],
+    () => ({ statusBucket: presentation.statusBucket ?? "none", hibernated: String(isHibernated) }),
+    [presentation.statusBucket, isHibernated],
   );
 
   return (
-    <View style={styles.tabHandle} dataSet={tabHandleDataSet}>
+    <View
+      style={[styles.tabHandle, isHibernated && styles.tabHibernated]}
+      dataSet={tabHandleDataSet}
+    >
       <View style={styles.tabIcon}>
         <WorkspaceTabIcon presentation={presentation} active={isHighlighted} backdrop={backdrop} />
       </View>
@@ -470,6 +476,10 @@ function TabChip({
   renderTooltip: TabStripProps["renderTooltip"];
 }) {
   const { t } = useTranslation();
+  const isHibernated = useBrowserHibernated(
+    tab.target.kind === "browser" ? tab.target.browserId : null,
+  );
+  const tabLabel = isHibernated ? `${name} · ${t("workspace.browser.hibernated")}` : name;
   const middleClickRef = useMiddleClickClose(
     useCallback(() => void onClose(tab.tabId), [onClose, tab.tabId]),
   );
@@ -564,11 +574,12 @@ function TabChip({
               style={tabChipStyle}
               onPress={handleSelect}
               accessibilityRole="button"
-              accessibilityLabel={name}
+              accessibilityLabel={tabLabel}
               accessibilityState={tabAccessibilityState}
               aria-selected={isActive}
             >
               <TabHandleContent
+                isHibernated={isHibernated}
                 presentation={presentation}
                 isHighlighted={isHighlighted}
                 backdrop={chipBackdrop}
@@ -585,7 +596,7 @@ function TabChip({
             maxWidth={720}
             testID={`workspace-tab-tooltip-${testIdentity}`}
           >
-            {renderTooltip?.(tab, name) ?? <Text style={styles.newTabTooltipText}>{name}</Text>}
+            {renderTooltip?.(tab, name) ?? <Text style={styles.newTabTooltipText}>{tabLabel}</Text>}
           </TooltipContent>
         </Tooltip>
 
@@ -1178,6 +1189,7 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     minWidth: 0,
   },
+  tabHibernated: { opacity: 0.5 },
   tabHandle: {
     flexDirection: "row",
     alignItems: "center",
