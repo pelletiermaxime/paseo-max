@@ -75,6 +75,7 @@ import {
 import { RetainedPanelActivity } from "@/components/retained-panel";
 import { useSidebarViewStore } from "@/stores/sidebar-view-store";
 import { PluginSidebarItem } from "@/plugins/sidebar-items";
+import { PluginSidebarFooterIcon } from "@/plugins/sidebar-items/footer-icon";
 import {
   builtinSidebarNavIcon,
   builtinSidebarNavLabelKey,
@@ -881,6 +882,7 @@ export function SidebarFooter({
               icon={builtinSidebarNavIcon("schedules")}
             />
           ) : null}
+          <SidebarPluginFooterIcons onBeforeNavigate={onBeforeNavigate} />
           <View style={styles.footerSpacer} />
           {isInline("help") ? <SidebarHelpMenu /> : null}
           {overflow.length > 0 ? (
@@ -910,6 +912,26 @@ export function SidebarFooter({
   );
 }
 
+function SidebarPluginFooterIcons({ onBeforeNavigate }: { onBeforeNavigate?: () => void }) {
+  const { arrangement } = useSidebarArrangement("wide");
+  const icons = shownSidebarItems(arrangement.footer).flatMap((item) =>
+    item.kind === "plugin" && item.group.kind === "icon" ? [{ key: item.key, group: item.group }] : [],
+  );
+  if (icons.length === 0) return null;
+  return (
+    <ScrollView
+      horizontal
+      style={styles.pluginFooterIcons}
+      contentContainerStyle={styles.pluginFooterIconContent}
+      showsHorizontalScrollIndicator={false}
+    >
+      {icons.map(({ key, group }) => (
+        <PluginSidebarFooterIcon key={key} group={group} onBeforeNavigate={onBeforeNavigate} />
+      ))}
+    </ScrollView>
+  );
+}
+
 function SidebarUsageIcon({ label }: { label: string }) {
   const openUsage = useOpenSidebarUsage();
   return (
@@ -934,7 +956,9 @@ const FOOTER_BUILTIN_ROWS: Record<BuiltinSidebarItemId<"footer">, ComponentType>
 function SidebarFooterRows({ onBeforeNavigate }: { onBeforeNavigate?: () => void }) {
   const { arrangement } = useSidebarArrangement("wide");
   const rowsRef = useRef<View | null>(null);
-  const visibleItems = shownSidebarItems(arrangement.footer);
+  const visibleItems = shownSidebarItems(arrangement.footer).filter(
+    (item) => item.kind === "builtin" || item.group.kind !== "icon",
+  );
   if (visibleItems.length === 0) return null;
   return (
     <>
@@ -1077,6 +1101,14 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: mapLayout(density.iconButton, (height) => height + theme.spacing[1.5] * 2),
     paddingHorizontal: FOOTER_ROW_PADDING,
     paddingVertical: theme.spacing[1.5],
+  },
+  pluginFooterIcons: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minWidth: density.iconButton,
+  },
+  pluginFooterIconContent: {
+    alignItems: "center",
   },
   // Pushes Help and Settings to the end of the icon line.
   footerSpacer: {

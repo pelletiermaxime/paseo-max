@@ -10,6 +10,10 @@ import {
   type SidebarSection,
 } from "./model";
 
+function isPluginIcon(item: SidebarNavItem): item is PluginSidebarNavItem {
+  return item.kind === "plugin" && item.group.kind === "icon";
+}
+
 /** The app's width classes: compact below 600pt (`useIsCompactFormFactor`), wide from there. */
 export type SidebarLayout = "compact" | "wide";
 
@@ -39,7 +43,7 @@ function everyItem<Section extends SidebarSection>(
   return {
     section,
     holds: (item): item is SidebarNavItem<Section> =>
-      item.kind === "plugin" || isBuiltinSidebarItemId(section, item.id),
+      item.kind === "plugin" ? item.group.kind !== "icon" : isBuiltinSidebarItemId(section, item.id),
     ordered: true,
   };
 }
@@ -77,7 +81,7 @@ const ARRANGEMENTS = {
     footer: {
       title: "settings.appearance.sidebar.footer.title",
       info: "settings.appearance.sidebar.footer.description",
-      holdings: [everyItem("footer")],
+      holdings: [everyItem("footer"), { section: "footer", holds: isPluginIcon, ordered: true }],
     },
   },
 } as const satisfies Record<SidebarLayout, Record<string, PlaceDefinition>>;

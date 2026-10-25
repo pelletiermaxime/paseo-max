@@ -47,7 +47,7 @@ const ThemedNavIcon = withUnistyles(NavIcon);
 
 function navItemIcon(item: SidebarNavItem): NavIconComponent {
   if (item.kind === "builtin") return builtinSidebarNavIcon(item.id);
-  return item.group.kind === "legacy" ? pluginIconComponent(item.group.icon) : PLUGIN_ICON;
+  return item.group.kind === "item" ? PLUGIN_ICON : pluginIconComponent(item.group.icon);
 }
 
 function navItemLabel(t: TFunction, item: SidebarNavItem): string {
