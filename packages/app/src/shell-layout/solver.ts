@@ -387,6 +387,7 @@ function resolveLeadingFooter(input: {
   hasDivision: boolean;
   touchPrimaryPointer: boolean | undefined;
   usageItemShown: boolean;
+  pluginIconsShown: boolean;
 }) {
   const leadingBorderWidth = input.canDockSidebars && !input.hasDivision ? 1 : 0;
   const footerRowWidth = Math.max(
@@ -401,7 +402,8 @@ function resolveLeadingFooter(input: {
       })
     ];
   const footerLayout = resolveSidebarFooterLayout({
-    rowWidth: footerRowWidth,
+    // Reserve one button's width for the horizontally scrollable plugin strip.
+    rowWidth: footerRowWidth - (input.canDockSidebars && input.pluginIconsShown ? footerControlSize : 0),
     controlSize: footerControlSize,
     rowPadding: FOOTER_ROW_PADDING,
     actions: sidebarFooterActions({ usageItemShown: input.usageItemShown }),
@@ -542,6 +544,7 @@ export function solveShellLayout(viewport: ViewportSnapshot, intent: ShellIntent
     hasDivision: division !== null,
     touchPrimaryPointer: intent.touchPrimaryPointer,
     usageItemShown: Boolean(intent.leadingUsageItemShown),
+    pluginIconsShown: Boolean(intent.leadingPluginIconsShown),
   });
 
   const leadingState = resolveLeadingVisibility(leadingPlacement);
