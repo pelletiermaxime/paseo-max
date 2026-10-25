@@ -4,6 +4,7 @@ import type { JsonValue } from "@getpaseo/protocol/agent-types";
 import { getOpenAgentTabLabel } from "@getpaseo/protocol/agent-labels";
 import { createStore } from "zustand/vanilla";
 import type { DismissToast } from "@/components/toast-host";
+import { forgetBrowserHibernation } from "@/desktop/browser/hibernation";
 import { getDesktopHost } from "@/desktop/host";
 import { removeResidentBrowserWebview } from "@/desktop/browser/resident-webviews";
 import { useBrowserStore } from "@/desktop/browser/store";
@@ -198,6 +199,7 @@ function removeTab(
   }
   if (target.kind === "browser") {
     const { browserId } = target;
+    forgetBrowserHibernation(browserId);
     useBrowserStore.getState().removeBrowser(browserId);
     removeResidentBrowserWebview(browserId);
     void getDesktopHost()?.browser?.unregisterWorkspaceBrowser?.(browserId);
