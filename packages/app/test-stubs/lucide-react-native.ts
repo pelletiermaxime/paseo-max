@@ -24,6 +24,7 @@ export const Blocks = StubIcon;
 export const Bot = StubIcon;
 export const Brain = StubIcon;
 export const ChartNoAxesColumn = StubIcon;
+export const ChartNoAxesCombined = StubIcon;
 export const Check = StubIcon;
 export const CheckCircle = StubIcon;
 export const CheckCircle2 = StubIcon;
