@@ -110,6 +110,13 @@ export function SplitPaneHost({
     () => commands.panes.splitEmpty({ targetPaneId: paneId, position: "bottom" }),
     [commands, paneId],
   );
+  const handleMoveTabToRightSplit = useCallback(
+    (tabId: string) => {
+      if (maximized) onToggleMaximized(paneId);
+      commands.panes.split({ tabId, targetPaneId: paneId, position: "right" });
+    },
+    [commands, maximized, onToggleMaximized, paneId],
+  );
   const handleToggleMaximized = useCallback(
     () => onToggleMaximized(paneId),
     [onToggleMaximized, paneId],
@@ -186,6 +193,7 @@ export function SplitPaneHost({
                     onTogglePaneMaximized={handleToggleMaximized}
                     onSplitRight={handleSplitRight}
                     onSplitDown={handleSplitDown}
+                    onMoveTabToRightSplit={focusModeEnabled ? undefined : handleMoveTabToRightSplit}
                     focusModeEnabled={focusModeEnabled}
                     availableWidth={availableWidth}
                   />
