@@ -701,6 +701,13 @@ const SplitPaneView = memo(function SplitPaneView({
     () => commands.panes.splitEmpty({ targetPaneId: paneId, position: "bottom" }),
     [commands, paneId],
   );
+  const handleMoveTabToRightSplit = useCallback(
+    (tabId: string) => {
+      if (paneId === maximizedPaneId) onTogglePaneMaximized(paneId);
+      commands.panes.split({ tabId, targetPaneId: paneId, position: "right" });
+    },
+    [commands, maximizedPaneId, onTogglePaneMaximized, paneId],
+  );
   const handleTogglePaneMaximized = useCallback(
     () => onTogglePaneMaximized(paneId),
     [onTogglePaneMaximized, paneId],
@@ -807,6 +814,7 @@ const SplitPaneView = memo(function SplitPaneView({
                     onTogglePaneMaximized={handleTogglePaneMaximized}
                     onSplitRight={handleSplitRight}
                     onSplitDown={handleSplitDown}
+                    onMoveTabToRightSplit={focusModeEnabled ? undefined : handleMoveTabToRightSplit}
                     focusModeEnabled={Boolean(focusModeEnabled)}
                     onExitFocusMode={onExitFocusMode}
                     availableWidth={availableWidth}
