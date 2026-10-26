@@ -6,6 +6,7 @@ import ArrowLeftToLine from "lucide-react-native/icons/arrow-left-to-line";
 import ArrowRightToLine from "lucide-react-native/icons/arrow-right-to-line";
 import Copy from "lucide-react-native/icons/copy";
 import CopyX from "lucide-react-native/icons/copy-x";
+import Columns2 from "lucide-react-native/icons/columns-2";
 import Pencil from "lucide-react-native/icons/pencil";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import X from "lucide-react-native/icons/x";
@@ -35,6 +36,7 @@ const ThemedRotateCw = withUnistyles(RotateCw);
 const ThemedArrowLeftToLine = withUnistyles(ArrowLeftToLine);
 const ThemedArrowRightToLine = withUnistyles(ArrowRightToLine);
 const ThemedCopyX = withUnistyles(CopyX);
+const ThemedColumns2 = withUnistyles(Columns2);
 const ThemedPencil = withUnistyles(Pencil);
 const mutedColorMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 
@@ -43,6 +45,7 @@ interface TabMenuProps extends TabMenuContext {
   /** Scopes "close to the left / right / others". Without it, the tab's own pane. */
   paneId: string | undefined;
   onReloadAgent: (agentId: string) => Promise<void>;
+  onMoveTabToRightSplit?: (tabId: string) => void;
 }
 
 /** The context menu of one workspace tab. */
@@ -53,6 +56,7 @@ export function TabMenu({
   tabCount,
   dismissHover,
   onReloadAgent,
+  onMoveTabToRightSplit,
 }: TabMenuProps) {
   const { t } = useTranslation();
   const workspace = useWorkspaceRef();
@@ -63,6 +67,7 @@ export function TabMenu({
       copyAgentId: t("workspace.tabs.menu.copyAgentId"),
       copyTerminalId: t("workspace.tabs.menu.copyTerminalId"),
       rename: t("workspace.tabs.menu.rename"),
+      moveToRightSplit: t("workspace.tabs.menu.moveToRightSplit"),
       closeAbove: t("workspace.tabs.menu.closeAbove"),
       closeBelow: t("workspace.tabs.menu.closeBelow"),
       closeLeft: t("workspace.tabs.menu.closeLeft"),
@@ -96,9 +101,20 @@ export function TabMenu({
         onCloseTabsToLeft: (tabId) => commands.tabs.closeToLeft(tabId, paneId),
         onCloseTabsToRight: (tabId) => commands.tabs.closeToRight(tabId, paneId),
         onCloseOtherTabs: (tabId) => commands.tabs.closeOthers(tabId, paneId),
+        onMoveTabToRightSplit,
         labels,
       }),
-    [commands, handleRename, index, labels, onReloadAgent, paneId, tab, tabCount],
+    [
+      commands,
+      handleRename,
+      index,
+      labels,
+      onReloadAgent,
+      onMoveTabToRightSplit,
+      paneId,
+      tab,
+      tabCount,
+    ],
   );
   const content = { workspace, tab, testId: contextMenuTestId, entries: menuEntries };
 
@@ -168,6 +184,8 @@ function TabContextMenuItem({
         return <ThemedArrowRightToLine size={16} uniProps={mutedColorMapping} />;
       case "copy-x":
         return <ThemedCopyX size={16} uniProps={mutedColorMapping} />;
+      case "columns-2":
+        return <ThemedColumns2 size={16} uniProps={mutedColorMapping} />;
       case "pencil":
         return <ThemedPencil size={16} uniProps={mutedColorMapping} />;
       case "x":
