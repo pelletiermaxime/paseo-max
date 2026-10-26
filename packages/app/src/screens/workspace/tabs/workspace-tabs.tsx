@@ -42,6 +42,7 @@ export interface WorkspaceTabsProps extends Pick<
   /** The pane's tabs in order. */
   tabs: readonly WorkspaceTabDescriptor[];
   activeTabId: string | null;
+  onMoveTabToRightSplit?: (tabId: string) => void;
 }
 
 /** The tab strip of one pane of the enclosing workspace. */
@@ -50,6 +51,7 @@ export function WorkspaceTabs({
   launchPurpose = "primary",
   tabs,
   activeTabId,
+  onMoveTabToRightSplit,
   paneId,
   availableWidth,
   ...stripProps
@@ -105,9 +107,15 @@ export function WorkspaceTabs({
   );
   const renderMenu = useCallback(
     (tab: WorkspaceTabDescriptor, context: TabMenuContext) => (
-      <TabMenu {...context} tab={tab} paneId={paneId} onReloadAgent={reloadAgent} />
+      <TabMenu
+        {...context}
+        tab={tab}
+        paneId={paneId}
+        onReloadAgent={reloadAgent}
+        onMoveTabToRightSplit={onMoveTabToRightSplit}
+      />
     ),
-    [paneId, reloadAgent],
+    [paneId, reloadAgent, onMoveTabToRightSplit],
   );
   const renderTooltip = useCallback(
     (tab: WorkspaceTabDescriptor, name: string) =>
