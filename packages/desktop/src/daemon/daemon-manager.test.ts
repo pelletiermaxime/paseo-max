@@ -59,6 +59,8 @@ vi.mock("electron", () => ({
   powerMonitor: { getSystemIdleTime: vi.fn(() => 0) },
 }));
 
+vi.mock("../fork-runtime.js", () => ({ isPaseoMax: true }));
+
 vi.mock("electron-log/main", () => ({
   default: {
     info: mocks.logInfo,
@@ -149,6 +151,17 @@ describe("daemon-manager commands", () => {
     setWindowDesired: async () => {},
     restoreAll: async () => {},
   };
+
+  it("tells setup that global CLI installation is unavailable in Paseo Max", async () => {
+    const handlers = createDaemonCommandHandlers({ outputMute: noopOutputMute });
+    await expect(handlers.get_cli_install_status()).resolves.toEqual({
+      installed: false,
+      supported: false,
+    });
+    await expect(handlers.install_cli()).rejects.toThrow(
+      "Global CLI installation is disabled in Paseo Max.",
+    );
+  });
 
   it("returns the Electron main-process log tail from electron-log", () => {
     writeFileSync(
