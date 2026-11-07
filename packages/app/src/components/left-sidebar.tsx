@@ -173,10 +173,6 @@ export const LeftSidebar = memo(function LeftSidebar({
   const windowInsets = useWindowSafeAreaInsets();
   const isCompactLayout = useIsCompactFormFactor();
   const activeWorkspace = useActiveWorkspaceSelection();
-  const { items: footerItems } = useSidebarNavItems("footer");
-  const hasPluginIcons = footerItems.some(
-    (item) => item.visible && item.kind === "plugin" && item.group.kind === "icon",
-  );
   const showMobileAgent = usePanelStore((state) => state.showMobileAgent);
 
   const {
@@ -387,6 +383,10 @@ function SidebarFooter({
   const newAgentKeys = useShortcutKeys("new-agent");
   const settingsKeys = useShortcutKeys("toggle-settings");
   const isCompactLayout = useIsCompactFormFactor();
+  const { items: footerItems } = useSidebarNavItems("footer");
+  const hasPluginIcons = footerItems.some(
+    (item) => item.visible && item.kind === "plugin" && item.group.kind === "icon",
+  );
   const [rowWidth, setRowWidth] = useState(0);
   const handleRowLayout = useCallback((event: LayoutChangeEvent) => {
     setRowWidth(event.nativeEvent.layout.width);
