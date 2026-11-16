@@ -1338,7 +1338,7 @@ function ComposerContentImpl({
     () => (isTargetShown() ? messageInputRef.current : null),
     [isTargetShown],
   );
-  const { isActiveComposer } = useComposerKeyboardScope();
+  const { isActiveComposer, reportInputFocus } = useComposerKeyboardScope();
   const insertionInput = {
     text: "",
     editor: messageInputRef.current,
@@ -1438,7 +1438,6 @@ function ComposerContentImpl({
   );
   const isInputLive = useIsInputLive(messageInputRef);
   const isPanelActive = useRetainedPanelActive();
-  const { reportInputFocus } = useComposerKeyboardScope();
   const inputRevealed = isPanelActive && isActiveComposer;
   const isActiveComposerRef = useRef(isActiveComposer);
   isActiveComposerRef.current = isActiveComposer;
