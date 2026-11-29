@@ -198,6 +198,7 @@ function createInstalledPlugin(serverId: string): InstalledPlugin {
     surfaces: [],
     sidebarViews: [],
     sidebarItems: { header: [], footer: [] },
+    sidebarFooterIcons: [],
     legacySidebarItems: [],
     workspaceRowBadgeItems: [],
     filePanels: [],
