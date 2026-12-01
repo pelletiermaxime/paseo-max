@@ -96,7 +96,7 @@ describe("evaluatePluginClientBundle", () => {
   it("publishes late footer icon changes and forbids registration after unload", async () => {
     let changes = 0;
     const plugin = runPluginClientBundle(
-      "usage",
+      { serverId: "test-host", pluginId: "usage" },
       bundle(`
       let remove;
       plugin.addCommandCenterItem({ id: "add", title: "Add", icon: "Activity", context: "global", onSelect() {
