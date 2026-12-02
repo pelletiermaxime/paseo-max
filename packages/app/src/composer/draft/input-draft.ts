@@ -183,13 +183,13 @@ export function useAgentInputDraft(input: UseAgentInputDraftInput): AgentInputDr
   const insertTextIfEmpty = useCallback(
     (text: string): boolean => {
       // Web edits can still be waiting for paint. Publish them before testing emptiness.
-      textPublication.flush();
+      useDraftStore.getState().flushDraftText(draftKey);
       const current = useDraftStore.getState().getDraftInput(draftKey);
       if (current && (current.text.length > 0 || current.attachments.length > 0)) return false;
       replaceText(text);
       return true;
     },
-    [draftKey, replaceText, textPublication],
+    [draftKey, replaceText],
   );
 
   const setAttachments = useCallback(
