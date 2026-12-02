@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Fork package version (for example 0.13.0-max.1)"
+        description: "Fork package version (for example 0.19.0-max.1 or 0.19.0-beta.1-max.1)"
         required: true
         default: "0.13.0-max.3"
         type: string
@@ -50,8 +50,8 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { execFileSync } from 'node:child_process';
-          if (!/^\d+\.\d+\.\d+-max\.[1-9]\d*$/.test(process.env.BUILD_VERSION)) {
-            throw new Error('Expected a fork version such as 0.13.0-max.1');
+          if (!/^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?-max\.[1-9]\d*$/.test(process.env.BUILD_VERSION)) {
+            throw new Error('Expected a fork version such as 0.19.0-max.1 or 0.19.0-beta.1-max.1');
           }
           if (process.env.SOURCE_RUN_ID && !/^\d+$/.test(process.env.SOURCE_RUN_ID)) {
             throw new Error('Expected a numeric source run ID');
