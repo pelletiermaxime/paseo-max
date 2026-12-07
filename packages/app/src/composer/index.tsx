@@ -646,7 +646,7 @@ function ComposerKeyboardRegistration(props: ComposerKeyboardActionArgs) {
 }
 
 function ComposerAutocomplete(props: React.ComponentProps<typeof AutocompletePopover>) {
-  const { isActiveComposer, reportInputFocus } = useComposerKeyboardScope();
+  const { isActiveComposer } = useComposerKeyboardScope();
   return <AutocompletePopover {...props} visible={isActiveComposer && props.visible} />;
 }
 
@@ -1399,7 +1399,7 @@ function ComposerContentImpl({
     : NO_PLUGIN_CLIENT_SLASH_COMMANDS;
   const isComposerLocked = resolveIsComposerLocked(submitBehavior, isSubmitLoading);
 
-  const { isActiveComposer } = useComposerKeyboardScope();
+  const { isActiveComposer, reportInputFocus } = useComposerKeyboardScope();
   const insertionInput = {
     text: "",
     editor: messageInputRef.current,

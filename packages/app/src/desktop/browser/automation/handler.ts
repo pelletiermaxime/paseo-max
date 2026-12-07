@@ -193,7 +193,13 @@ async function wakeBrowserForRequest(
     if (!prepared.ok) throw new Error(prepared.message);
     partition = prepared.partition;
   }
-  params.ensureResidentBrowserWebview({ browserId, serverId, workspaceId, url: record.url, partition });
+  params.ensureResidentBrowserWebview({
+    browserId,
+    serverId,
+    workspaceId,
+    url: record.url,
+    partition,
+  });
   if (record.viewport.mode === "fixed") {
     resizeResidentBrowserWebview({ browserId, ...record.viewport });
   }
