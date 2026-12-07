@@ -115,7 +115,7 @@ describe("evaluatePluginClientBundle", () => {
         changes++;
       },
     );
-    const [add, remove] = plugin.commandCenterItems;
+    const [add, remove] = selectItems(plugin);
     await add.onSelect({} as never);
     expect(changes).toBe(1);
     expect(plugin.sidebarFooterIcons).toHaveLength(1);
