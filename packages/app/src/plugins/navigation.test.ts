@@ -39,6 +39,7 @@ function createTestPlugin(screenIds: readonly string[]): InstalledPlugin {
     surfaces: screenIds.map((id) => ({ id, title: id, Component: () => null })),
     sidebarViews: [],
     sidebarItems: { header: [], footer: [] },
+    sidebarFooterIcons: [],
     legacySidebarItems: [],
     workspaceRowBadgeItems: [],
     filePanels: [],

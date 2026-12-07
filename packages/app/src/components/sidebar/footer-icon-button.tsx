@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { DensityIcon } from "@/components/ui/density-icon";
 import { Shortcut } from "@/components/ui/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { useShortcutKeys } from "@/hooks/use-shortcut-keys";
+import type { useShortcutKeys } from "@/keyboard";
 import { density } from "@/styles/density";
 import { SidebarFooterIconHighlight } from "./sidebar-footer-icon-highlight";
 

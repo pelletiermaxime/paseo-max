@@ -210,7 +210,11 @@ export interface DesktopBrowserBridge {
       title: string;
     }) => void,
   ) => () => void;
-  setWorkspaceVisibility?: (input: { workspaceId: string; visible: boolean }) => Promise<void>;
+  setWorkspaceVisibility?: (input: {
+    serverId: string;
+    workspaceId: string;
+    visible: boolean;
+  }) => Promise<void>;
   readonly profilePartition?: string;
   listProfiles?: () => Promise<BrowserProfileCatalogEntry[]>;
   createProfile?: (input: {

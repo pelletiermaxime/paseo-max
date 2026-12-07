@@ -470,6 +470,7 @@ function SendButtonContent({
 interface DesktopKeyPressContext {
   onKeyPressCallback: ((event: ComposerKeyPressEvent) => boolean) | undefined;
   input: ComposerKeyPressEvent["input"];
+  supportsConfigurableComposerSendKeys: boolean;
   submitOnEnter: boolean;
   sendShortcut: SendShortcut;
   isAgentRunning: boolean;
@@ -503,7 +504,7 @@ function handleDesktopKeyPressImpl(
     if (handled) return;
   }
 
-  if (event.nativeEvent.key !== "Enter") return;
+  if (!ctx.supportsConfigurableComposerSendKeys || event.nativeEvent.key !== "Enter") return;
 
   const action = resolveMessageInputEnterAction({
     submitOnEnter: ctx.submitOnEnter,
@@ -1929,7 +1930,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       [onSelectionChangeCallback],
     );
 
-    const shouldHandleKeyPress = supportsConfigurableComposerSendKeys;
     const shouldSubmitOnEnter = supportsConfigurableComposerSendKeys && !isCompact;
     const composerSubmitBehavior = resolveComposerSubmitBehavior(
       shouldSubmitOnEnter,
@@ -1939,7 +1939,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
 
     const handleDesktopKeyPress = useCallback(
       (event: WebTextInputKeyPressEvent) => {
-        if (!shouldHandleKeyPress) return;
         handleDesktopKeyPressImpl(event, {
           onKeyPressCallback,
           input: getComposerInputSnapshot(
@@ -1947,6 +1946,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
             valueRef.current,
             selectionRef.current,
           ),
+          supportsConfigurableComposerSendKeys,
           submitOnEnter: shouldSubmitOnEnter,
           sendShortcut,
           isAgentRunning,
@@ -1959,7 +1959,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         });
       },
       [
-        shouldHandleKeyPress,
         onKeyPressCallback,
         shouldSubmitOnEnter,
         sendShortcut,
@@ -2247,7 +2246,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
             scrollEnabled={isComposerScrollEnabled}
             autoFocus={false}
             submitBehavior={composerSubmitBehavior}
-            onKeyPress={shouldHandleKeyPress ? handleDesktopKeyPress : undefined}
+            onKeyPress={handleDesktopKeyPress}
             onSelectionChange={handleSelectionChange}
             onPasteImages={onPasteImages}
             onPasteError={handlePasteError}
@@ -2284,7 +2283,6 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         disabled,
         isComposerScrollEnabled,
         composerSubmitBehavior,
-        shouldHandleKeyPress,
         handleDesktopKeyPress,
         handleSelectionChange,
         onPasteImages,
