@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "../support/fixtures";
+import { approveClientPluginsInUi } from "../support/helpers/plugin-execution-approval";
 import { pluginRequirements } from "../support/helpers/plugin-fixture";
 import { seedMockAgentWorkspace, openAgentRoute } from "../support/helpers/mock-agent";
 import { connectNewWorkspaceDaemonClient } from "../support/helpers/new-workspace";
@@ -56,6 +57,7 @@ test("a plugin shows faint composer text and accepts it with Tab or Right Arrow"
     await composer.blur();
     await client.patchDaemonConfig({ pluginsEnabled: true });
     await client.installDirectoryPlugin(directory);
+    await approveClientPluginsInUi(page, [id]);
     const offer = page.getByRole("button", { name: "Show follow-up suggestion", exact: true });
     await expect(offer).toContainText("suggested");
     await expect(composer).toHaveAttribute("placeholder", text);

@@ -537,11 +537,14 @@ ipcMain.handle("paseo:browser:workspace-visibility", (event, input: unknown) => 
   if (
     typeof input !== "object" ||
     input === null ||
+    !("serverId" in input) ||
     !("workspaceId" in input) ||
     !("visible" in input)
   )
     throw new Error("Invalid workspace visibility");
   if (
+    typeof input.serverId !== "string" ||
+    !input.serverId.trim() ||
     typeof input.workspaceId !== "string" ||
     !input.workspaceId.trim() ||
     typeof input.visible !== "boolean"
@@ -556,8 +559,9 @@ ipcMain.handle("paseo:browser:workspace-visibility", (event, input: unknown) => 
       browserHibernationRequests.cancelHost(event.sender.id);
     });
   }
-  if (input.visible) workspaces.add(input.workspaceId);
-  else workspaces.delete(input.workspaceId);
+  const scopeKey = JSON.stringify([input.serverId, input.workspaceId]);
+  if (input.visible) workspaces.add(scopeKey);
+  else workspaces.delete(scopeKey);
 });
 
 ipcMain.handle("paseo:browser:prepare-hibernation", async (event, input: unknown) => {
@@ -578,7 +582,6 @@ ipcMain.handle("paseo:browser:prepare-hibernation", async (event, input: unknown
   const guest = getPaseoBrowserWebContentsForHostWindow(browserId, event.sender.id);
   if (!guest) return false;
   const contentsId = guest.id;
-  const workspaceId = registry.getWorkspaceId(browserId);
   const hostId = event.sender.id;
   let snapshot = { url: guest.getURL(), title: guest.getTitle() };
   return browserHibernationRequests.prepare({
@@ -586,9 +589,12 @@ ipcMain.handle("paseo:browser:prepare-hibernation", async (event, input: unknown
     attemptId,
     guest,
     canHibernate: () => {
+      const scope = registry.getScope(browserId);
       if (
-        workspaceId === null ||
-        visibleBrowserWorkspacesByHost.get(hostId)?.has(workspaceId) ||
+        scope === null ||
+        visibleBrowserWorkspacesByHost
+          .get(hostId)
+          ?.has(JSON.stringify([scope.serverId, scope.workspaceId])) ||
         registry.getWebContentsIdForBrowserInHostWindow(hostId, browserId) !== contentsId ||
         registry.hasBrowserInOtherHostWindow(hostId, browserId)
       )
