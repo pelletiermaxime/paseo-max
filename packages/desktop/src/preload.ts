@@ -131,7 +131,7 @@ contextBridge.exposeInMainWorld("paseoDesktop", {
       ipcRenderer.invoke("paseo:menu:set-capturing-shortcut", capturing),
   },
   browser: {
-    setWorkspaceVisibility: (input: { workspaceId: string; visible: boolean }) =>
+    setWorkspaceVisibility: (input: { serverId: string; workspaceId: string; visible: boolean }) =>
       ipcRenderer.invoke("paseo:browser:workspace-visibility", input),
     prepareHibernation: (input: { browserId: string; attemptId: string }) =>
       ipcRenderer.invoke("paseo:browser:prepare-hibernation", input),
