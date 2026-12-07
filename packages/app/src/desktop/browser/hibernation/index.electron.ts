@@ -70,14 +70,14 @@ export function viewBrowserWorkspace(input: { serverId: string; workspaceId: str
   const release = browserHibernationPolicy.view(workspaceKey, {}, Date.now());
   cancelIneligibleAttempts();
   const setVisibility = getDesktopHost()?.browser?.setWorkspaceVisibility;
-  void setVisibility?.({ workspaceId: input.workspaceId, visible: true }).catch((error) => {
+  void setVisibility?.({ ...input, visible: true }).catch((error) => {
     console.warn("[browser-hibernation] Could not register workspace visibility", error);
   });
   return () => {
     release();
     browserHibernationPolicy.touch(workspaceKey, Date.now());
     if (!browserHibernationPolicy.isVisible(workspaceKey)) {
-      void setVisibility?.({ workspaceId: input.workspaceId, visible: false }).catch((error) => {
+      void setVisibility?.({ ...input, visible: false }).catch((error) => {
         console.warn("[browser-hibernation] Could not release workspace visibility", error);
       });
     }
