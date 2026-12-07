@@ -2,11 +2,17 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "../support/fixtures";
+import { approveClientPluginsInUi } from "../support/helpers/plugin-execution-approval";
 import { pluginRequirements } from "../support/helpers/plugin-fixture";
 import { seedMockAgentWorkspace, openAgentRoute } from "../support/helpers/mock-agent";
 import { connectNewWorkspaceDaemonClient } from "../support/helpers/new-workspace";
 import { getServerId } from "../support/helpers/server-id";
-import { composerLocator, expectComposerDraftSelection } from "../support/helpers/composer";
+import {
+  composerLocator,
+  expectComposerDraftSelection,
+  expectComposerText,
+  expectComposerPlaceholder,
+} from "../support/helpers/composer";
 
 test("a plugin shows faint composer text and accepts it with Tab or Right Arrow", async ({
   page,
@@ -56,10 +62,11 @@ test("a plugin shows faint composer text and accepts it with Tab or Right Arrow"
     await composer.blur();
     await client.patchDaemonConfig({ pluginsEnabled: true });
     await client.installDirectoryPlugin(directory);
+    await approveClientPluginsInUi(page, [id]);
     const offer = page.getByRole("button", { name: "Show follow-up suggestion", exact: true });
     await expect(offer).toContainText("suggested");
-    await expect(composer).toHaveAttribute("placeholder", text);
-    await expect(composer).toHaveValue("");
+    await expectComposerPlaceholder(composer, text);
+    await expectComposerText(composer, "");
     await expect(composer).not.toBeFocused();
     await expect(page.getByRole("button", { name: "Send message", exact: true })).toHaveCount(0);
     await testInfo.attach("ghost-before-acceptance", {
@@ -68,22 +75,22 @@ test("a plugin shows faint composer text and accepts it with Tab or Right Arrow"
     });
     await composer.focus();
     await composer.press("Tab");
-    await expect(composer).toHaveValue(text);
+    await expectComposerText(composer, text);
     await expect(composer).toBeFocused();
     await expectComposerDraftSelection(page, text.length, text.length);
     await composer.pressSequentially(" Also cover attachments.");
-    await expect(composer).toHaveValue(text + " Also cover attachments.");
+    await expectComposerText(composer, text + " Also cover attachments.");
     await offer.click();
     await expect(offer).toContainText("draft-not-empty");
-    await expect(composer).toHaveValue(text + " Also cover attachments.");
+    await expectComposerText(composer, text + " Also cover attachments.");
     await page.reload();
-    await expect(composer).toHaveValue(text + " Also cover attachments.");
+    await expectComposerText(composer, text + " Also cover attachments.");
     await composer.fill("");
     await offer.click();
     await expect(offer).toContainText("suggested");
     await composer.focus();
     await composer.press("ArrowRight");
-    await expect(composer).toHaveValue(text);
+    await expectComposerText(composer, text);
     await expectComposerDraftSelection(page, text.length, text.length);
     await testInfo.attach("accepted-editable-draft", {
       body: await page.screenshot(),
@@ -93,17 +100,17 @@ test("a plugin shows faint composer text and accepts it with Tab or Right Arrow"
     await offer.click();
     await composer.focus();
     await composer.pressSequentially("My own prompt");
-    await expect(composer).toHaveValue("My own prompt");
-    await expect(composer).not.toHaveAttribute("placeholder", text);
+    await expectComposerText(composer, "My own prompt");
+    await expect(composer).not.toHaveAttribute("aria-placeholder", text);
     await composer.fill("");
     await offer.click();
     await composer.focus();
     await composer.press("Escape");
-    await expect(composer).toHaveValue("");
-    await expect(composer).not.toHaveAttribute("placeholder", text);
+    await expectComposerText(composer, "");
+    await expect(composer).not.toHaveAttribute("aria-placeholder", text);
     await offer.click();
     await client.removePlugin(id);
-    await expect(composer).not.toHaveAttribute("placeholder", text);
+    await expect(composer).not.toHaveAttribute("aria-placeholder", text);
     const agents = await workspace.client.fetchAgents();
     expect(
       agents.entries.find((entry) => entry.agent.id === workspace.agentId)?.agent.status,
