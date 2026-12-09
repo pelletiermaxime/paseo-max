@@ -88,6 +88,7 @@ function makePlugin(
     surfaces: [{ id: "details", title: "Details", Component: () => null }],
     sidebarViews: [],
     sidebarItems: { header: [], footer: [] },
+    sidebarFooterIcons: [],
     legacySidebarItems: [],
     workspaceRowBadgeItems: [],
     filePanels: [],

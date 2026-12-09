@@ -2068,6 +2068,7 @@ export default function contribute(client: PluginClientContext) {
   };
 }
 ```
+
 ## Timeline items
 
 A plugin can replace an agent timeline entry with its own data and React Native renderer. Both
