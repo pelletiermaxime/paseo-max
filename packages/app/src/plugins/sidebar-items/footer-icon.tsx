@@ -28,6 +28,10 @@ export function PluginSidebarFooterIcon({
   const target = selectPluginSidebarTarget(group, hostIdFromPathname(pathname));
   const { plugin, item } = target;
   const Icon = useMemo(() => pluginIconComponent(item.icon), [item.icon]);
+  const menuIcon = useMemo(
+    () => <DensityIcon icon={Icon} size="sm" color="foregroundMuted" />,
+    [Icon],
+  );
   const toast = useToast();
   const [pendingSignal, setPendingSignal] = useState<AbortSignal | null>(null);
   const signal = plugin.lifetime.signal;
@@ -57,12 +61,18 @@ export function PluginSidebarFooterIcon({
           disabled={pending}
           onSelect={onPress}
           testID={testID}
-          leading={<DensityIcon icon={Icon} size="sm" color="foregroundMuted" />}
+          leading={menuIcon}
         >
           {title}
         </DropdownMenuItem>
       ) : (
-        <FooterIconButton onPress={onPress} disabled={pending} testID={testID} label={title} icon={Icon} />
+        <FooterIconButton
+          onPress={onPress}
+          disabled={pending}
+          testID={testID}
+          label={title}
+          icon={Icon}
+        />
       )}
     </SurfaceErrorBoundary>
   );

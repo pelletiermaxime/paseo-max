@@ -43,7 +43,9 @@ function everyItem<Section extends SidebarSection>(
   return {
     section,
     holds: (item): item is SidebarNavItem<Section> =>
-      item.kind === "plugin" ? item.group.kind !== "icon" : isBuiltinSidebarItemId(section, item.id),
+      item.kind === "plugin"
+        ? item.group.kind !== "icon"
+        : isBuiltinSidebarItemId(section, item.id),
     ordered: true,
   };
 }

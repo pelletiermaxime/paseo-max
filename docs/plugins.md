@@ -112,7 +112,8 @@ Client plugins can request desktop browser hibernation with the optional
 [`workspaceResources` API](../public-docs/plugins/reference.md#hibernate-inactive-workspace-browsers).
 
 Paseo Max's optional [`addSidebarFooterIcon` API](../public-docs/plugins/reference.md#compact-footer-icons-in-paseo-max)
-contributes to the shared fixed bottom icon row. Keep full-width footer rows on `addSidebarFooterItem`.
+contributes to the wide sidebar's bottom icon row and to More on compact layouts.
+Keep full-width footer rows on `addSidebarFooterItem`.
 
 ## Client translations
 
