@@ -400,7 +400,8 @@ function resolveLeadingFooter(input: {
     ];
   const footerLayout = resolveSidebarFooterLayout({
     // Reserve one button's width for the horizontally scrollable plugin strip.
-    rowWidth: footerRowWidth - (input.canDockSidebars && input.pluginIconsShown ? footerControlSize : 0),
+    rowWidth:
+      footerRowWidth - (input.canDockSidebars && input.pluginIconsShown ? footerControlSize : 0),
     controlSize: footerControlSize,
     rowPadding: FOOTER_ROW_PADDING,
     actions: sidebarFooterActions({ usageItemShown: input.usageItemShown }),

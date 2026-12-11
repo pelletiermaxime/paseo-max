@@ -190,7 +190,7 @@ export interface PluginWorkspaceRowBadgeItemContribution<Text extends PluginText
   Component: ComponentType<PluginWorkspaceRowBadgeItemProps>;
 }
 
-/** A host-drawn compact action in the sidebar's fixed bottom icon row. */
+/** A host-drawn action in the wide sidebar footer or the compact sidebar's More menu. */
 export interface PluginSidebarFooterIconContribution<Text extends PluginText = string> {
   id: string;
   /** Settings label, accessible name, and tooltip; resolved in the app's locale. */

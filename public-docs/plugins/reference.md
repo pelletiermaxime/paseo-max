@@ -1304,7 +1304,8 @@ deprecated `addSidebarItem` keeps its registered icon.
 #### Compact footer icons in Paseo Max
 
 Paseo Max also provides optional `addSidebarFooterIcon({ id, title, icon, onPress })`.
-It adds a compact action inside the fixed bottom icon row alongside the built-in actions.
+It adds an action inside the wide sidebar's fixed bottom icon row. On compact layouts the
+same action appears with its icon and label in the sidebar's More menu.
 `PluginSidebarFooterIconContribution` is exported from `@getpaseo/plugin/client`.
 The callback receives `PluginGlobalCommandContext`, including the selected installation's
 `paseo`, `rpc`, `openScreen`, and `openSettings` capabilities. It may return a promise;
@@ -1313,10 +1314,11 @@ the button is disabled while it runs and callback errors appear in a toast.
 `title` accepts the same [display text](#runtime-translations) as other contributions and supplies
 the accessible name, tooltip, and settings label. `icon` accepts the existing `PluginIcon` forms:
 a Lucide name, safe inline SVG, or a component receiving size and color. The host owns keyboard
-activation, density, and press feedback. Compact layouts use 44-pixel touch targets. When icons
-outgrow the available width, the plugin section scrolls horizontally; built-in actions stay visible.
+activation, density, and press feedback. On wide layouts the plugin strip scrolls horizontally
+when needed, and built-in actions that do not fit stay available in the overflow menu.
 
-Settings > Sidebar > Footer controls plugin icon visibility and order. Icons follow their order
+Settings > Sidebar controls plugin icon visibility and order under Footer on wide layouts and More
+on compact layouts. On wide layouts icons follow their order
 among other icons; rows remain above the icon row. IDs are scoped to the plugin and to this
 contribution type, so a footer row and icon may share a local ID without sharing preferences.
 The returned cleanup function removes the icon and may be called repeatedly. Registration also
