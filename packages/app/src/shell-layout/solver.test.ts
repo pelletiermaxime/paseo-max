@@ -372,6 +372,25 @@ describe("solveShellLayout", () => {
     expect(withoutUsage.leading.footerOverflowActions).toEqual(["schedules", "help"]);
   });
 
+  it("reserves a slot for wide plugin icons without losing built-in actions", () => {
+    const withPluginIcons = solveShellLayout(
+      makeViewport({ width: 600, height: 800 }),
+      makeIntent({
+        leadingPreferredWidth: 200,
+        touchPrimaryPointer: true,
+        leadingPluginIconsShown: true,
+      }),
+    );
+    expect(withPluginIcons.leading.footerRowWidth).toBe(199);
+    expect(withPluginIcons.leading.footerInlineActions).toEqual(["add-project", "settings"]);
+    expect(withPluginIcons.leading.footerOverflowActions).toEqual([
+      "usage",
+      "hosts",
+      "schedules",
+      "help",
+    ]);
+  });
+
   it("solves chromeCorners, sidebarToggleOwner, and trailing tabRailWidth with window controls", () => {
     const macDocked = solveShellLayout(
       makeViewport({

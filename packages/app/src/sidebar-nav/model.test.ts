@@ -361,6 +361,7 @@ describe("footer section", () => {
     expect(reloaded.find((item) => item.key === pluginSidebarNavKey(other))?.visible).toBe(true);
     const moved = moveSidebarNavItem({
       items: reloaded,
+      among: reloaded.map(({ key }) => key),
       key: iconKey,
       direction: "up",
       previous: updated,

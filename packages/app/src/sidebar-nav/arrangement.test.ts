@@ -196,6 +196,42 @@ describe("moveSidebarItem", () => {
       inboxKey,
     ]);
   });
+
+  it("keeps footer icons in their own wide strip and shares their visibility with compact More", () => {
+    const icon: PluginSidebarGroup = {
+      kind: "icon",
+      key: "linear/sidebar-icon/linear",
+      pluginId: "linear",
+      contributionId: "linear",
+      title: "Linear icon",
+      icon: "Activity",
+      targets: [],
+    };
+    const iconKey = pluginSidebarNavKey(icon);
+    const from = sources({
+      footerPlugins: [icon, linear],
+      footer: [
+        { key: iconKey, visible: true },
+        { key: linearKey, visible: true },
+      ],
+    });
+    const wide = arrangeSidebarItems("wide", from);
+    expect(shownKeys(wide.footer)).toEqual([linearKey, "usage", iconKey]);
+    expect(wide.footer.entries.find(({ item }) => item.key === iconKey)?.move).toBeNull();
+    expect(shownKeys(arrangeSidebarItems("compact", from).more)).toEqual([iconKey, linearKey]);
+
+    const hidden = apply(
+      from,
+      setSidebarItemVisible({
+        layout: "wide",
+        sources: from,
+        placeId: "footer",
+        key: iconKey,
+        visible: false,
+      }),
+    );
+    expect(shownKeys(arrangeSidebarItems("compact", hidden).more)).toEqual([linearKey]);
+  });
 });
 
 describe("setSidebarItemVisible", () => {

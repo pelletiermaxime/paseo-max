@@ -915,7 +915,9 @@ export function SidebarFooter({
 function SidebarPluginFooterIcons({ onBeforeNavigate }: { onBeforeNavigate?: () => void }) {
   const { arrangement } = useSidebarArrangement("wide");
   const icons = shownSidebarItems(arrangement.footer).flatMap((item) =>
-    item.kind === "plugin" && item.group.kind === "icon" ? [{ key: item.key, group: item.group }] : [],
+    item.kind === "plugin" && item.group.kind === "icon"
+      ? [{ key: item.key, group: item.group }]
+      : [],
   );
   if (icons.length === 0) return null;
   return (
