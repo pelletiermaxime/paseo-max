@@ -53,8 +53,11 @@ import { daemonWsRoutePattern } from "../support/helpers/daemon-port";
 
 const APP_SETTINGS_KEY = "@paseo:app-settings";
 
-function approveSidebarPluginsInUi(page: Page): Promise<void> {
-  return approveSidebarPluginFixtures(page, [ICONS_PLUGIN_ID]);
+function approveSidebarPluginsInUi(
+  page: Page,
+  extraPluginIds: readonly string[] = [],
+): Promise<void> {
+  return approveSidebarPluginFixtures(page, [ICONS_PLUGIN_ID, ...extraPluginIds]);
 }
 
 /** Set PASEO_QA_SCREENSHOT_DIR to keep QA screenshots of each state. */
@@ -430,28 +433,28 @@ test.describe("Plugin sidebar items", () => {
     await qaScreenshot(page, "footer-icons-desktop", visibleTestId(page, "sidebar-footer"));
 
     await runCommand(page, "Add footer icons");
-    await page.setViewportSize({ width: 320, height: 740 });
-    await page.getByRole("button", { name: "Open menu", exact: true }).first().click();
-    await expect(icon()).toBeInViewport();
-    expect((await boxOf(icon())).width).toBeCloseTo(44, 1);
-    for (const id of [
-      "sidebar-add-project",
-      "sidebar-hosts-trigger",
-      "sidebar-help",
-      "sidebar-settings",
-    ]) {
-      await expect(visibleTestId(page, id)).toBeInViewport({ ratio: 0.99 });
-      expect((await boxOf(visibleTestId(page, id))).width).toBeCloseTo(44, 1);
-    }
-    // Keyboard focus scrolls overflow into view without moving the fixed built-ins.
     const last = visibleTestId(page, `plugin-sidebar-footer-icon-${ICONS_PLUGIN_ID}-extra-7`);
+    await expect(last).not.toBeInViewport();
     await last.focus();
     await expect(last).toBeInViewport();
-    await expect(visibleTestId(page, "sidebar-settings")).toBeInViewport();
-    await qaScreenshot(page, "footer-icons-compact-overflow");
+    await expect(visibleTestId(page, "sidebar-settings")).toBeInViewport({ ratio: 0.99 });
     await last.press("Enter");
     await expect(page.getByText(`Usage host: ${getServerId()}`, { exact: true })).toBeVisible();
+    await closeScreen(page);
+
+    await page.setViewportSize(COMPACT);
+    await openMobileAgentSidebar(page);
     await expect(visibleTestId(page, "sidebar-footer-bottom-line")).toHaveCount(0);
+    const more = await openPhoneMoreSheet(page);
+    await expect(more.getByTestId("sidebar-schedules")).toBeVisible();
+    const compactIcon = more.getByRole("menuitem", { name: "Plugin Usage", exact: true });
+    await expect(compactIcon).toHaveAccessibleName("Plugin Usage");
+    await expect(compactIcon.locator("svg")).toBeVisible();
+    await qaScreenshot(page, "footer-icons-compact-more");
+    await compactIcon.click();
+    await expect(page.getByText(`Usage host: ${getServerId()}`, { exact: true })).toBeVisible();
+    await expect(more).toBeHidden();
+    await expect(visibleTestId(page, "sidebar-more")).toHaveCount(0);
   });
 
   test("a plugin's screen, header row, footer popover and command work together", async ({
