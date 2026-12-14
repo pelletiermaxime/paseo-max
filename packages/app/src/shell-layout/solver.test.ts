@@ -391,6 +391,7 @@ describe("solveShellLayout", () => {
       "usage",
       "hosts",
       "schedules",
+      "archived",
       "help",
     ]);
   });
