@@ -1865,6 +1865,45 @@ export class AgentManager {
     return new Date(nextMs).toISOString();
   }
 
+  private readonly suggestionReaders = new Map<
+    string,
+    Set<(turnId: string, text: string) => void>
+  >();
+
+  watchPromptSuggestions(
+    agentId: string,
+    receive: (turnId: string, text: string) => void,
+  ): () => void {
+    const readers = this.suggestionReaders.get(agentId) ?? new Set();
+    this.suggestionReaders.set(agentId, readers);
+    readers.add(receive);
+    const agent = this.agents.get(agentId);
+    if (agent?.session && readers.size === 1) this.attachSuggestionReader(agent);
+    return () => {
+      if (!readers.delete(receive) || readers.size) return;
+      this.suggestionReaders.delete(agentId);
+      this.agents.get(agentId)?.session?.setPromptSuggestionListener?.(null);
+    };
+  }
+
+  private attachSuggestionReader(agent: ManagedAgent): void {
+    const readers = this.suggestionReaders.get(agent.id);
+    if (
+      !readers ||
+      !agent.session ||
+      agent.internal ||
+      agent.background ||
+      getParentAgentIdFromLabels(agent.labels) ||
+      (agent.provider !== "codex" && agent.provider !== "claude")
+    )
+      return;
+    agent.session.setPromptSuggestionListener?.((turnId, text) => {
+      if (this.agents.get(agent.id) !== agent || !text || text.length > 240 || /[\r\n]/.test(text))
+        return;
+      for (const receive of readers) receive(turnId, text);
+    });
+  }
+
   hasPendingPermissions(agentId: string): boolean {
     return (this.agents.get(agentId)?.pendingPermissions.size ?? 0) > 0;
   }
@@ -7598,6 +7637,7 @@ export class AgentManager {
     await this.timeline.settled({ agentId: agent.id });
     this.agents.delete(agent.id);
     this.timeline.forgetResidentSizes(agent.id);
+    agent.session?.setPromptSuggestionListener?.(null);
     this.previousStatuses.delete(agent.id);
     if (agent.unsubscribeSession) {
       agent.unsubscribeSession();
@@ -7665,6 +7705,7 @@ export class AgentManager {
       this.enqueueSessionEvent(agentId, event);
     });
     agent.unsubscribeSession = unsubscribe;
+    this.attachSuggestionReader(agent);
   }
 
   private enqueueSessionEvent(agentId: string, event: AgentStreamEvent): void {
