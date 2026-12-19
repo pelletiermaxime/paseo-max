@@ -2119,6 +2119,67 @@ describe("ClaudeAgentSession features", () => {
     }
   });
 
+  test.each(["unwatched", "old CLI"])(
+    "skips Claude prompt suggestions for %s",
+    async (scenario) => {
+      const { queryFactory } = createStreamingQueryMock();
+      const session = await new ClaudeAgentClient({
+        logger,
+        queryFactory,
+        resolveBinary: async () => "/test/claude/bin",
+        resolveVersion: async () => (scenario === "old CLI" ? "2.1.200" : "2.1.332"),
+      }).createSession({ provider: "claude", cwd: process.cwd() });
+      if (scenario !== "unwatched") session.setPromptSuggestionListener!(vi.fn());
+      try {
+        await session.startTurn("Fix it");
+        expect(queryFactory.mock.calls[0]?.[0].options.promptSuggestions).toBeUndefined();
+      } finally {
+        await session.close();
+      }
+    },
+  );
+
+  test("delivers a Claude prompt suggestion only after its foreground result", async () => {
+    const { queryFactory, push, queryMock } = createStreamingQueryMock();
+    const session = await new ClaudeAgentClient({
+      logger,
+      queryFactory,
+      resolveBinary: async () => "/test/claude/bin",
+      resolveVersion: async () => "2.1.332",
+    }).createSession({ provider: "claude", cwd: process.cwd() });
+    const receive = vi.fn();
+    session.setPromptSuggestionListener!(receive);
+    try {
+      const { turnId } = await session.startTurn("Fix it");
+      expect(queryFactory.mock.calls[0]?.[0].options.promptSuggestions).toBe(true);
+      const suggestion = {
+        type: "prompt_suggestion",
+        session_id: "session-1",
+        uuid: "00000000-0000-4000-8000-000000000001",
+        suggestion: "Run the tests",
+      } as const;
+      push({ ...suggestion, suggestion: "obsolete" });
+      push({
+        type: "result",
+        subtype: "success",
+        session_id: "session-1",
+        result: "Done",
+        is_error: false,
+        usage: {},
+        modelUsage: {},
+      } as SDKMessage);
+      push({ ...suggestion, session_id: "wrong-session", suggestion: "obsolete" });
+      push(suggestion);
+      push(suggestion);
+      await vi.waitFor(() => expect(receive).toHaveBeenCalledWith(turnId, "Run the tests"));
+      expect(receive).toHaveBeenCalledOnce();
+      session.setPromptSuggestionListener!(null);
+      expect(queryMock.applyFlagSettings).toHaveBeenCalledWith({ promptSuggestionEnabled: false });
+    } finally {
+      await session.close();
+    }
+  });
+
   test("accepts a steer while Claude compacts, so the compaction is not interrupted", async () => {
     const { queryFactory, push } = createStreamingQueryMock();
     const client = new ClaudeAgentClient({

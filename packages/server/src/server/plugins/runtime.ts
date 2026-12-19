@@ -162,6 +162,7 @@ interface LoadedPlugin {
   methods: ReadonlySet<string>;
   subscriptionMethods: ReadonlySet<string>;
   subscriptions: Map<string, BufferedPluginSubscription>;
+  suggestionWatches: Map<string, () => void>;
   hooks: string[];
   worktreeManager: PluginWorktreeManagerCapabilities | null;
   providers: readonly PluginProviderMetadata[];
@@ -305,6 +306,10 @@ class PluginOutputCapture {
 }
 
 export interface PluginPaseoSessionHost {
+  watchPromptSuggestions?(
+    agentId: string,
+    receive: (turnId: string, text: string) => void,
+  ): () => void;
   attachPluginSocket(
     pluginId: string,
     socket: PluginSessionSocket,
@@ -1282,6 +1287,7 @@ export class PluginRuntime {
         methods: new Set(),
         subscriptionMethods: new Set(),
         subscriptions: new Map(),
+        suggestionWatches: new Map(),
         hooks: [],
         worktreeManager: null,
         providers: [],
@@ -1419,6 +1425,7 @@ export class PluginRuntime {
       methods: new Set(ready.methods),
       subscriptionMethods: new Set(ready.subscriptions ?? []),
       subscriptions: new Map(),
+      suggestionWatches: new Map(),
       hooks: ready.hooks ?? [],
       worktreeManager: ready.worktreeManager ?? null,
       providers: ready.providers ?? [],
@@ -1500,7 +1507,29 @@ export class PluginRuntime {
     );
   }
 
+  private handleSuggestionWatch(loaded: LoadedPlugin, message: PluginProcessMessage): boolean {
+    if (message.type === "suggestion.unwatch") {
+      loaded.suggestionWatches.get(message.subscriptionId)?.();
+      loaded.suggestionWatches.delete(message.subscriptionId);
+      return true;
+    }
+    if (message.type !== "suggestion.watch") return false;
+    const { agentId, subscriptionId } = message;
+    if (loaded.suggestionWatches.has(subscriptionId) || loaded.suggestionWatches.size >= 128)
+      return true;
+    const release = this.sessionHost?.watchPromptSuggestions?.(agentId, (turnId, text) => {
+      if (loaded.child?.connected && loaded.suggestionWatches.has(subscriptionId)) {
+        void send(loaded.child, { type: "suggestion.event", subscriptionId, turnId, text }).catch(
+          () => undefined,
+        );
+      }
+    });
+    if (release) loaded.suggestionWatches.set(subscriptionId, release);
+    return true;
+  }
+
   private handleChildMessage(loaded: LoadedPlugin, message: PluginProcessMessage): void {
+    if (this.handleSuggestionWatch(loaded, message)) return;
     if (message.type === "hooks.changed") {
       loaded.hooks = message.hooks;
       return;
@@ -1956,6 +1985,8 @@ export class PluginRuntime {
 
   /** Rejects in-flight requests and closes open subscriptions with the reason. */
   private rejectPending(loaded: LoadedPlugin, message: string): void {
+    for (const release of loaded.suggestionWatches.values()) release();
+    loaded.suggestionWatches.clear();
     for (const invocation of loaded.pending.values()) {
       clearTimeout(invocation.timeout);
       invocation.reject(new Error(message));

@@ -4108,6 +4108,13 @@ export class VoiceAssistantWebSocketServer {
     }
   }
 
+  public watchPromptSuggestions(
+    agentId: string,
+    receive: (turnId: string, text: string) => void,
+  ): () => void {
+    return this.agentManager.watchPromptSuggestions(agentId, receive);
+  }
+
   public sendPluginNotification(params: {
     pluginId: string;
     notificationId: string;
