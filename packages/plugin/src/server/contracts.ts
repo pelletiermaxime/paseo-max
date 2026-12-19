@@ -113,6 +113,11 @@ export interface PluginServerContext extends PluginLifecycleRegistration {
   registerTunnelProvider(provider: TunnelProviderRegistration): () => void;
   registerAccessAuthenticator(authenticator: AccessAuthenticatorRegistration): () => void;
   notifications: PluginNotifications;
+  /** Paseo Max. Subscribe while an agent's composer is visible. Does not replay past turns. */
+  watchPromptSuggestions?(
+    agentId: string,
+    receive: (turnId: string, text: string) => void,
+  ): () => void;
 }
 
 /**
