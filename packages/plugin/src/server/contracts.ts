@@ -77,6 +77,11 @@ export interface PluginServerContext extends PluginLifecycleRegistration {
   registerWorktreeManager(manager: WorktreeManagerRegistration): () => void;
   registerTunnelProvider(provider: TunnelProviderRegistration): () => void;
   notifications: PluginNotifications;
+  /** Paseo Max. Subscribe while an agent's composer is visible. Does not replay past turns. */
+  watchPromptSuggestions?(
+    agentId: string,
+    receive: (turnId: string, text: string) => void,
+  ): () => void;
 }
 
 export type PluginServerContribution = (server: PluginServerContext) => PluginCleanup;

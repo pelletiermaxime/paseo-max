@@ -4021,6 +4021,62 @@ export class CodexAppServerAgentSession implements AgentSession {
     cancelRequested: boolean;
   } | null = null;
   private client: CodexAppServerClient | null = null;
+  private suggestionListener: ((turnId: string, text: string) => void) | null = null;
+  private samplingTurn: string | null = null;
+
+  setPromptSuggestionListener(listener: ((turnId: string, text: string) => void) | null): void {
+    this.suggestionListener = listener;
+    if (!listener) this.samplingTurn = null;
+  }
+
+  private async sampleNextPrompt(): Promise<void> {
+    const client = this.client;
+    const threadId = this.currentThreadId;
+    const turnId = this.activeForegroundTurnId;
+    const expectedTurnId = this.currentTurnId;
+    if (
+      !this.suggestionListener ||
+      !client ||
+      !threadId ||
+      !turnId ||
+      !expectedTurnId ||
+      this.planModeEnabled ||
+      this.closed
+    )
+      return;
+    this.samplingTurn = turnId;
+    try {
+      const result = toObjectRecord(
+        await client.request(
+          "thread/sample",
+          {
+            threadId,
+            expectedTurnId,
+            turnTrigger: "automation",
+            effort: "low",
+            prompt:
+              "Predict the user's next message in their language and style, under 20 words. Return only that message or nothing if there is no clear follow-up. Do not use tools or continue the task.",
+          },
+          30_000,
+        ),
+      );
+      if (
+        this.samplingTurn !== turnId ||
+        this.client !== client ||
+        this.closed ||
+        result?.sourceTurnId !== expectedTurnId ||
+        typeof result.text !== "string"
+      )
+        return;
+      const text = result.text.trim();
+      if (text) this.suggestionListener?.(turnId, text);
+    } catch {
+      // Older app servers may not implement sampling. Never fail or retry the user's turn.
+      this.logger.debug("Codex prompt sample unavailable");
+    } finally {
+      if (this.samplingTurn === turnId) this.samplingTurn = null;
+    }
+  }
   private readonly background = new CodexBackgroundInventory((event) => this.emitEvent(event));
   private threadRollbackAvailable = true;
   private readonly subscribers = new Set<(event: AgentStreamEvent) => void>();
@@ -5193,6 +5249,7 @@ export class CodexAppServerAgentSession implements AgentSession {
       throw new Error("A foreground turn is already active");
     }
 
+    this.samplingTurn = null;
     let resolveStart!: () => void;
     const pendingStart = {
       promise: new Promise<void>((resolve) => {
@@ -5971,6 +6028,7 @@ export class CodexAppServerAgentSession implements AgentSession {
   }
 
   async revertConversation(input: { messageId: string }): Promise<ConversationRewindResult> {
+    this.samplingTurn = null;
     let threadBefore: string | null;
     let client: CodexAppServerClient;
     try {
@@ -6434,6 +6492,7 @@ export class CodexAppServerAgentSession implements AgentSession {
   }
 
   async close(): Promise<void> {
+    this.setPromptSuggestionListener(null);
     this.closed = true;
     this.startupAbort.abort(this.createClosedError());
     this.connectAbort?.abort(this.createClosedError());
@@ -7659,6 +7718,7 @@ export class CodexAppServerAgentSession implements AgentSession {
       return;
     }
     this.markCurrentThreadSaved(parsed.threadId);
+    this.samplingTurn = null;
     this.confirmNativeTurn(parsed.turnId);
     if (this.resolveForegroundSettlement !== null) {
       this.getTurnTerminalRecord(parsed.turnId).interruptAccepted = true;
@@ -7760,6 +7820,7 @@ export class CodexAppServerAgentSession implements AgentSession {
         provider: CODEX_PROVIDER,
         usage: this.latestUsage,
       });
+      if (parsed.status === "completed") void this.sampleNextPrompt();
     }
     this.clearForegroundTurn();
   }
