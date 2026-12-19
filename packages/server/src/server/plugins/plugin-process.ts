@@ -217,6 +217,7 @@ export function createPluginWorker(options: {
   >();
   const pendingProviderConnections = new Map<string, { tombstoned: boolean }>();
   const installationRequests = new Map<string, AbortController>();
+  const suggestionListeners = new Map<string, (turnId: string, text: string) => void>();
   const notificationRequests = new Map<
     string,
     {
@@ -824,6 +825,18 @@ export function createPluginWorker(options: {
       authentication: auth.authentication,
       registerSettings,
       notifications,
+      watchPromptSuggestions(agentId, receive) {
+        if (!agentId || agentId.length > 200 || stopping || !readySent) {
+          throw new Error("Watch suggestions for a valid agent after plugin startup");
+        }
+        const subscriptionId = randomUUID();
+        suggestionListeners.set(subscriptionId, receive);
+        send({ type: "suggestion.watch", subscriptionId, agentId });
+        return () => {
+          if (suggestionListeners.delete(subscriptionId))
+            send({ type: "suggestion.unwatch", subscriptionId });
+        };
+      },
       addHook: hooks.addHook,
       on: hooks.on,
       before: hooks.before,
@@ -880,6 +893,7 @@ export function createPluginWorker(options: {
   }
   async function stop(): Promise<void> {
     stopping = true;
+    suggestionListeners.clear();
     const releaseApi = paseo
       ?.dispose()
       .catch((error) => console.error("Plugin API cleanup failed", error));
@@ -1135,12 +1149,18 @@ export function createPluginWorker(options: {
     return "invalid" in context ? { invalid: context.invalid } : context;
   }
 
-  function handleNotificationMessage(
+  function handleHostMessage(
     message: PluginProcessRequest,
   ): message is Extract<
     PluginProcessRequest,
-    { type: "notification.result" | "notification.error" }
+    { type: "notification.result" | "notification.error" | "suggestion.event" }
   > {
+    if (message.type === "suggestion.event") {
+      void Promise.resolve()
+        .then(() => suggestionListeners.get(message.subscriptionId)?.(message.turnId, message.text))
+        .catch(() => console.error("Prompt suggestion listener failed"));
+      return true;
+    }
     if (message.type !== "notification.result" && message.type !== "notification.error") {
       return false;
     }
@@ -1225,7 +1245,7 @@ export function createPluginWorker(options: {
       void shutdown();
       return;
     }
-    if (handleNotificationMessage(message)) return;
+    if (handleHostMessage(message)) return;
     if (auth.receive(message)) return;
     if (stopping) {
       rejectWhileStopping(message);
