@@ -853,6 +853,8 @@ export interface ProviderUsageEnvironment {
 }
 
 export interface AgentSession {
+  /** Ephemeral next-message predictions for a visible composer. Never part of history. */
+  setPromptSuggestionListener?(listener: ((turnId: string, text: string) => void) | null): void;
   /** Persist the session's current handle immediately after an interactive resume. */
   readonly persistenceUpdatedOnResume?: boolean;
   usageSession?(): AgentUsageSession | null;

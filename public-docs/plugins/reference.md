@@ -1954,8 +1954,15 @@ Feature-detect `client.composer`: older apps omit this capability. This is a cli
 `PluginComposerSuggestions`, `PluginComposerSuggestionResult` and `PluginComposerSuggestionInput` are exported
 from `@getpaseo/plugin/client`.
 
-Call it when your plugin has a suggestion and the target composer is mounted. Generation,
-model calls, caching and triggers stay in your plugin. A minimal consumer is:
+For native predictions, feature-detect `server.watchPromptSuggestions` separately in the
+server plugin. Call `server.watchPromptSuggestions(agentId, (turnId, text) => …)` when a
+composer becomes visible and call the returned function when the last viewer leaves.
+Claude can emit a suggestion after a successful reply. Codex samples the loaded thread,
+which can consume additional quota. Either provider can return nothing. The callback can
+arrive before `agent.turn.after`, so match both the agent and turn before offering the text.
+There is no replay or timeline entry.
+
+Call `suggestText` when your plugin has a suggestion and the target composer is mounted.
 
 ```tsx
 import type { PluginClientContext } from "@getpaseo/plugin/client";

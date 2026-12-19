@@ -5975,6 +5975,70 @@ describe("Codex app-server provider", () => {
     ]);
   });
 
+  test("samples the loaded native turn once and delivers the Paseo turn id", async () => {
+    const session = createSession();
+    const request = vi.fn(async () => ({ sourceTurnId: "native-id", text: "Run tests" }));
+    session.client = { request };
+    const receive = vi.fn();
+    session.setPromptSuggestionListener!(receive);
+    await asInternals(session).handleNotification("turn/started", {
+      threadId: "test-thread",
+      turn: { id: "native-id" },
+    });
+    await asInternals(session).handleNotification("turn/completed", {
+      threadId: "test-thread",
+      turn: { id: "native-id", status: "completed" },
+    });
+    expect(request).toHaveBeenCalledWith(
+      "thread/sample",
+      expect.objectContaining({
+        threadId: "test-thread",
+        expectedTurnId: "native-id",
+        effort: "low",
+      }),
+      expect.any(Number),
+    );
+    await vi.waitFor(() => expect(receive).toHaveBeenCalledWith("test-turn", "Run tests"));
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(["unwatched", "plan", "failed", "canceled", "released", "stale", "unsupported"])(
+    "suppresses a Codex prompt suggestion when %s",
+    async (scenario) => {
+      const session = createSession();
+      const sample = Promise.withResolvers<unknown>();
+      const request = vi.fn(() => sample.promise);
+      session.client = { request };
+      const receive = vi.fn();
+      if (scenario !== "unwatched") session.setPromptSuggestionListener!(receive);
+      const internals = asInternals(session);
+      internals.planModeEnabled = scenario === "plan";
+      await internals.handleNotification("turn/started", {
+        threadId: "test-thread",
+        turn: { id: "native" },
+      });
+      let status = "completed";
+      if (scenario === "failed") status = "failed";
+      if (scenario === "canceled") status = "interrupted";
+      await internals.handleNotification("turn/completed", {
+        threadId: "test-thread",
+        turn: { id: "native", status },
+      });
+      if (scenario === "released") session.setPromptSuggestionListener!(null);
+      if (scenario === "unsupported") sample.reject(new Error("method not found"));
+      else
+        sample.resolve({
+          sourceTurnId: scenario === "stale" ? "previous" : "native",
+          text: "Wrong",
+        });
+      await Promise.resolve();
+      expect(request).toHaveBeenCalledTimes(
+        ["released", "stale", "unsupported"].includes(scenario) ? 1 : 0,
+      );
+      expect(receive).not.toHaveBeenCalled();
+    },
+  );
+
   test("keeps child-thread Codex activity out of the parent sub-agent card", async () => {
     const session = createSession();
     const events: AgentStreamEvent[] = [];
