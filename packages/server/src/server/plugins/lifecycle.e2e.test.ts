@@ -159,6 +159,61 @@ export default function contribute(server) {
   }
 }, 60_000);
 
+test("plugin prompt suggestions share a session listener and detach on unload", async () => {
+  const daemon = await createTestPaseoDaemon();
+  const client = new DaemonClient({ url: `ws://127.0.0.1:${daemon.port}/ws` });
+  try {
+    const directory = daemon.workDir;
+    await writeFile(
+      path.join(directory, "paseo-plugin.json"),
+      JSON.stringify({
+        id: "predictions",
+        requirements: { paseo: `>=${resolveDaemonVersion(import.meta.url)}` },
+      }),
+    );
+    await writeFile(
+      path.join(directory, "index.server.ts"),
+      `
+export default function contribute(server) {
+  server.addHook("agent.turn.after", async ({ agent }) => {
+    const release = server.watchPromptSuggestions(agent.id, () => console.log("released"));
+    server.watchPromptSuggestions(agent.id, (turn, text) => console.log(turn + "/" + text));
+    release();
+    console.log("listening");
+  });
+  return () => {};
+}
+`,
+    );
+    await client.connect();
+    await client.patchDaemonConfig({ pluginsEnabled: true });
+    await client.installDirectoryPlugin(directory);
+    const agent = await client.createAgent({ provider: "claude", cwd: directory });
+    const session = daemon.daemon.agentManager.getAgent(agent.id)!.session!;
+    let receive: ((turn: string, text: string) => void) | null;
+    const changes: boolean[] = [];
+    session.setPromptSuggestionListener = (listener) => {
+      receive = listener;
+      changes.push(!!listener);
+    };
+    await client.sendMessage(agent.id, "Explain this change");
+    const messages = async () =>
+      (await client.getPluginLogs("predictions")).map((row) => row.message);
+    await expect.poll(messages).toContain("listening");
+    expect(changes).toEqual([true]);
+    receive!("turn", "not\nvalid");
+    receive!("turn", "Run tests");
+    await expect.poll(messages).toContain("turn/Run tests");
+    expect(await messages()).not.toContain("released");
+    expect(await messages()).not.toContain("turn/not\nvalid");
+    await client.disablePlugin("predictions");
+    await expect.poll(() => changes).toEqual([true, false]);
+  } finally {
+    await client.close();
+    await daemon.close();
+  }
+}, 60_000);
+
 test("plugins observe turns, answer permissions, and observe archive without blocking the agent", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "paseo-turn-hooks-"));
   const daemon = await createTestPaseoDaemon({ daemonVersion: "0.8.0" });

@@ -211,6 +211,7 @@ export type PluginProcessRequest =
     }
   | { type: "provider.close"; connectionId: string }
   | { type: "notification.result"; requestId: string; result: PluginNotificationSendResult }
+  | { type: "suggestion.event"; subscriptionId: string; turnId: string; text: string }
   | { type: "notification.error"; requestId: string; error: string }
   | { type: "shutdown" }
   | { type: "paseo_frame"; data: string | Uint8Array; isBinary: boolean }
@@ -262,6 +263,8 @@ export type PluginProcessMessage =
   | { type: "provider.event"; connectionId: string; event: ProviderEvent }
   | { type: "provider.closed"; connectionId: string; error?: string }
   | { type: "notification.send"; requestId: string; input: unknown }
+  | { type: "suggestion.watch"; subscriptionId: string; agentId: string }
+  | { type: "suggestion.unwatch"; subscriptionId: string }
   | { type: "paseo_frame"; data: string | Uint8Array; isBinary: boolean }
   | { type: "paseo_close" };
 
@@ -512,6 +515,14 @@ export const PluginProcessRequestSchema: z.ZodType<PluginProcessRequest> = z.dis
     z.object({ type: z.literal("provider.close"), connectionId: z.string().min(1) }).strict(),
     z
       .object({
+        type: z.literal("suggestion.event"),
+        subscriptionId: z.string().min(1),
+        turnId: z.string().min(1),
+        text: z.string().min(1).max(240),
+      })
+      .strict(),
+    z
+      .object({
         type: z.literal("notification.result"),
         requestId: z.string().min(1),
         result: z.discriminatedUnion("status", [
@@ -655,6 +666,14 @@ export const PluginProcessMessageSchema: z.ZodType<PluginProcessMessage> = z.dis
         error: z.string().optional(),
       })
       .strict(),
+    z
+      .object({
+        type: z.literal("suggestion.watch"),
+        subscriptionId: z.string().min(1),
+        agentId: z.string().min(1).max(200),
+      })
+      .strict(),
+    z.object({ type: z.literal("suggestion.unwatch"), subscriptionId: z.string().min(1) }).strict(),
     z
       .object({
         type: z.literal("notification.send"),
