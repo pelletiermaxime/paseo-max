@@ -71,6 +71,7 @@ import {
   isClaudeEffortLevel,
   parseClaudeCodeVersion,
   supportsClaudeMcpServersViaInitialize,
+  supportsClaudePromptSuggestions,
   supportsIndependentClaudeUltracode,
 } from "./model-manifest.js";
 import { expandTilde } from "../../../../utils/path.js";
@@ -2921,6 +2922,20 @@ class ClaudeAgentSession implements AgentSession {
   private readonly resultMeter = new ClaudeResultMeter();
   private compactionMarkerOpen = false;
   private queryRestartNeeded = false;
+  private suggestionListener: ((turnId: string, text: string) => void) | null = null;
+  private suggestionTurn: string | null = null;
+  private suggestionsLaunched = false;
+  private suggestionsSupported: boolean | undefined;
+
+  setPromptSuggestionListener(listener: ((turnId: string, text: string) => void) | null): void {
+    this.suggestionListener = listener;
+    this.suggestionTurn = null;
+    if (this.query && this.suggestionsLaunched) {
+      void this.query.applyFlagSettings({ promptSuggestionEnabled: !!listener }).catch(() => {
+        this.logger.debug("Claude prompt suggestion pause unavailable");
+      });
+    }
+  }
   /** True from the moment a query's launch options are copied until the query exists. */
   private queryStarting = false;
   /** The launch in flight, shared by every caller that asks for a query meanwhile. */
@@ -3088,6 +3103,16 @@ class ClaudeAgentSession implements AgentSession {
       throw new Error("A foreground turn is already active");
     }
 
+    // The SDK reads the opt-in at launch. Never restart a busy query for suggestions.
+    if (
+      this.query &&
+      this.suggestionListener &&
+      !this.suggestionsLaunched &&
+      this.suggestionsSupported !== false &&
+      this.isRuntimeSafeToStop()
+    ) {
+      this.queryRestartNeeded = true;
+    }
     const slashCommand = this.resolveSlashCommandInvocation(prompt);
     if (slashCommand?.commandName === REWIND_COMMAND_NAME) {
       const turnId = this.createTurnId("foreground");
@@ -3850,6 +3875,7 @@ class ClaudeAgentSession implements AgentSession {
   }
 
   async revertConversation(input: { messageId: string }): Promise<ConversationRewindCut> {
+    this.suggestionTurn = null;
     let target: ClaudeConversationRewindTarget;
     try {
       await this.ensureHistoryReady();
@@ -4271,6 +4297,8 @@ class ClaudeAgentSession implements AgentSession {
   }
 
   private detachQuery(): void {
+    this.suggestionTurn = null;
+    this.suggestionsLaunched = false;
     this.query = null;
     this.input = null;
     const server = this.activePaseoMcpServer;
@@ -4501,6 +4529,7 @@ class ClaudeAgentSession implements AgentSession {
         },
       );
       this.query = query;
+      this.suggestionsLaunched = built.options.promptSuggestions === true;
       this.activePaseoMcpServer = pendingPaseoMcpServer;
       pendingPaseoMcpServer = null;
       // A new conversation's append waits for the session id Claude Code reports, which the
@@ -4547,6 +4576,8 @@ class ClaudeAgentSession implements AgentSession {
       this.commitPromptSnapshot(built.promptSnapshot);
     }
     this.startQueryPump(query);
+    if (this.suggestionsLaunched && !this.suggestionListener)
+      this.setPromptSuggestionListener(null);
     // Do not kick off background control-plane queries here. Methods like
     // supportedCommands()/setPermissionMode() may execute immediately after
     // ensureQuery() (for listCommands()/setMode()), and sharing the same query
@@ -4801,9 +4832,18 @@ class ClaudeAgentSession implements AgentSession {
       env: sdkEnv,
     };
 
+    // Suggestions and external MCP delivery share one version probe per launch.
+    let probe: Promise<string | undefined> | undefined;
+    const resolveVersion = () =>
+      (probe ??= this.resolveMcpServersLaunchVersion({
+        executable: claudeBinary,
+        cwd: this.config.cwd,
+        env: sdkEnv,
+        ...this.sessionLaunch(),
+      }));
+    await this.preparePromptSuggestions(base, resolveVersion);
     const mcpPlan = await this.resolveMcpServersForLaunch({
-      claudeBinary,
-      sdkEnv,
+      resolveVersion,
       skipExternalMcp,
     });
     if (mcpPlan.mcpServers) {
@@ -4841,9 +4881,17 @@ class ClaudeAgentSession implements AgentSession {
     };
   }
 
+  private async preparePromptSuggestions(
+    options: ClaudeOptions,
+    resolveVersion: () => Promise<string | undefined>,
+  ): Promise<void> {
+    if (!this.suggestionListener) return;
+    this.suggestionsSupported = supportsClaudePromptSuggestions(await resolveVersion());
+    if (this.suggestionsSupported) options.promptSuggestions = true;
+  }
+
   private async resolveMcpServersForLaunch(params: {
-    claudeBinary: string;
-    sdkEnv: Record<string, string>;
+    resolveVersion: () => Promise<string | undefined>;
     skipExternalMcp?: { version?: string };
   }): Promise<ClaudeMcpLaunchPlan> {
     const resolvedMcpServers: Record<string, ClaudeSdkMcpServerConfig> = {};
@@ -4864,12 +4912,7 @@ class ClaudeAgentSession implements AgentSession {
       } else {
         // Re-probing on relaunch (including unreadable `--version` wrappers) is intentional so
         // mid-session Claude Code upgrades are picked up automatically.
-        const version = await this.resolveMcpServersLaunchVersion({
-          executable: params.claudeBinary,
-          cwd: this.config.cwd,
-          env: params.sdkEnv,
-          ...this.sessionLaunch(),
-        });
+        const version = await params.resolveVersion();
         if (supportsClaudeMcpServersViaInitialize(version)) {
           Object.assign(resolvedMcpServers, configuredExternal);
           external = { status: "included", names: configuredExternalNames };
@@ -5393,6 +5436,22 @@ class ClaudeAgentSession implements AgentSession {
     };
     const handlePumpedMessage = async (message: SDKMessage): Promise<boolean> => {
       if (!this.ownsQuery(activeQuery)) return true;
+      if (message.type === "prompt_suggestion") {
+        if (message.session_id !== this.claudeSessionId) return false;
+        const turnId = this.suggestionTurn;
+        this.suggestionTurn = null;
+        if (
+          turnId &&
+          !this.closed &&
+          !this.activeForegroundTurnId &&
+          !this.autonomousTurn &&
+          typeof message.suggestion === "string" &&
+          message.suggestion.trim()
+        ) {
+          this.suggestionListener?.(turnId, message.suggestion.trim());
+        }
+        return false;
+      }
       this.processingSdkMessages++;
       try {
         const backgroundWork = this.runtimeSafety.observe(message);
@@ -6671,6 +6730,15 @@ class ClaudeAgentSession implements AgentSession {
 
   private notifySubscribers(event: AgentStreamEvent): void {
     const turnId = getAgentStreamEventTurnId(event) ?? this.currentTurnId;
+    if (event.type === "turn_started" || this.isTerminalTurnEvent(event)) {
+      this.suggestionTurn =
+        event.type === "turn_completed" &&
+        turnId === this.activeForegroundTurnId &&
+        this.suggestionListener &&
+        this.suggestionsLaunched
+          ? this.activeForegroundTurnId
+          : null;
+    }
     if (turnId && this.isTerminalTurnEvent(event)) {
       for (const item of this.timelineAssembler.finishRun(turnId)) {
         this.notifySubscribers({ type: "timeline", provider: "claude", item, turnId });
