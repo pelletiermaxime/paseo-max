@@ -201,7 +201,7 @@ it("accepts theme.fontSize and ProjectIcon from the client SDK", () => {
 });
 
 it("public ghost suggestion example typechecks against exported SDK types", () => {
-  const reference = readFileSync(path.join(repository, "public-docs/plugins/reference.md"), "utf8");
+  const reference = readFileSync(path.join(repository, "public-docs/reference/plugins.md"), "utf8");
   const section = reference.slice(reference.indexOf("### Show a composer suggestion in Paseo Max"));
   const code = /```tsx\n([\s\S]*?)\n```/.exec(section)?.[1];
   if (!code) throw new Error("Missing composer suggestion example");
