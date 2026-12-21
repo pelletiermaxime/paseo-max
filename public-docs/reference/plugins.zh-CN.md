@@ -2351,7 +2351,7 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 插件负责建议生成、缓存和触发时机；Paseo 只负责显示与接受。
 SDK 导出 `PluginComposerSuggestions`、`PluginComposerSuggestionInput` 和 `PluginComposerSuggestionResult`。
 预期拒绝状态为 `draft-not-empty`、`composer-unavailable` 或 `submission-in-progress`。
-完整类型与示例见[英文参考](./reference.md#show-a-composer-suggestion-in-paseo-max)。
+完整类型与示例见[英文参考](./plugins.md#show-a-composer-suggestion-in-paseo-max)。
 
 ## 聊天底部栏项 {#chat-footer-items}
 

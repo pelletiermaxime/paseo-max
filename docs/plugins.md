@@ -102,14 +102,14 @@ never deletes it. The global `pluginsEnabled` switch remains available.
 
 ## Composer suggestions
 
-The optional client-local [`composer.suggestText` API](../public-docs/plugins/reference.md#show-a-composer-suggestion-in-paseo-max)
+The optional client-local [`composer.suggestText` API](../public-docs/reference/plugins.md#show-a-composer-suggestion-in-paseo-max)
 shows faint text in the shared composer for keyboard acceptance. Generation stays in the plugin;
 acceptance uses the ordinary draft owner. No daemon RPC or broadcast is involved.
 
 ## Client workspace resources
 
 Client plugins can request desktop browser hibernation with the optional
-[`workspaceResources` API](../public-docs/plugins/reference.md#hibernate-inactive-workspace-browsers).
+[`workspaceResources` API](../public-docs/reference/plugins.md#hibernate-inactive-workspace-browsers).
 
 ## Client translations
 
