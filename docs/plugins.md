@@ -34,7 +34,7 @@ When an author-facing import changes, update the public reference, migration gui
 
 ## Composer suggestions
 
-The optional client-local [`composer.suggestText` API](../public-docs/plugins/reference.md#show-a-composer-suggestion-in-paseo-max)
+The optional client-local [`composer.suggestText` API](../public-docs/reference/plugins.md#show-a-composer-suggestion-in-paseo-max)
 shows faint text in the shared composer for keyboard acceptance. Generation stays in the plugin;
 acceptance uses the ordinary draft owner. No daemon RPC or broadcast is involved.
 
