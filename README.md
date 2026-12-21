@@ -1,10 +1,10 @@
 # Paseo Max
 
-An experimental fork of [Paseo](https://github.com/getpaseo/paseo), based on
-upstream v0.13.0, with desktop browser hibernation and additional plugin APIs.
+An experimental fork of [Paseo](https://github.com/getpaseo/paseo) with desktop
+browser hibernation and additional plugin APIs.
 
 Client plugins can configure an inactivity timeout per workspace through the
-optional [`workspaceResources` API](public-docs/plugins/reference.md#hibernate-inactive-workspace-browsers).
+optional [`workspaceResources` API](public-docs/reference/plugins.md#hibernate-inactive-workspace-browsers).
 Inactive, unpinned pages unload while their tabs, URLs and browser profile remain.
 Sleeping tabs appear faded and reload when selected or used through automation.
 Use the browser toolbar's pin to keep a tab awake for the current session.
@@ -13,10 +13,8 @@ Hibernation discards unsaved page state and bypasses page unload warnings.
 Automatic hibernation requires a plugin to set the policy. The workflow plugin's
 settings integration is maintained separately and is not bundled in this repo.
 
-Plugins can add compact icons to the fixed sidebar footer with
-[`addSidebarFooterIcon`](public-docs/plugins/reference.md#compact-footer-icons-in-paseo-max).
-They can also show faint text in an empty agent composer with
-[`composer.suggestText`](public-docs/plugins/reference.md#show-a-composer-suggestion-in-paseo-max).
+Plugins can show faint text in an empty agent composer with
+[`composer.suggestText`](public-docs/reference/plugins.md#show-a-composer-suggestion-in-paseo-max).
 Tab or Right Arrow accepts the suggestion as an editable draft; acceptance never sends a message.
 Suggestion generation and the Task Workspaces integration remain in the separate plugin.
 
