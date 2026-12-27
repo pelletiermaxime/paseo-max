@@ -916,5 +916,5 @@ export interface AgentClient {
    * This client was replaced by one built from newer configuration. Release what it holds once no
    * session runs on it. Unlike `shutdown`, it never ends a session or anything other clients share.
    */
-  retire?(): void;
+  retire?(): void | Promise<void>;
 }
