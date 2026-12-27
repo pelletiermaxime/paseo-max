@@ -66,6 +66,7 @@ export class OpenCodeRuntimeClient implements AgentClient {
   readonly isCreateConfigUnattended;
   private selected: Promise<OpenCodeAgentClient | OpenCodeV2AgentClient> | null = null;
   private legacySelected = false;
+  private retired = false;
   private readonly legacy: OpenCodeAgentClient;
   readonly installation: AgentClientInstallation;
   constructor(
@@ -99,6 +100,7 @@ export class OpenCodeRuntimeClient implements AgentClient {
     });
   }
   private client(): Promise<OpenCodeAgentClient | OpenCodeV2AgentClient> {
+    if (this.retired) throw new Error("OpenCode client has been retired");
     this.selected ??= (async () => {
       const selection = await this.selectService();
       if (selection.kind !== "owned") {
@@ -206,6 +208,12 @@ export class OpenCodeRuntimeClient implements AgentClient {
   async unarchiveNativeSession(handle: AgentPersistenceHandle) {
     const client = await this.client();
     if (client instanceof OpenCodeAgentClient) await client.unarchiveNativeSession(handle);
+  }
+  async retire() {
+    this.retired = true;
+    const selected = await this.selected?.catch(() => null);
+    // Legacy clients share a process-wide manager that already stops on the last release.
+    if (selected && !(selected instanceof OpenCodeAgentClient)) await selected.retire();
   }
   async shutdown() {
     const selected = await this.selected?.catch(() => null);

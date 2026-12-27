@@ -68,14 +68,14 @@ interface V2AgentOptions {
   settings?: ProviderRuntimeSettings;
   managedProcesses?: ManagedProcessRegistry;
   bridge?: OpenCodeBridge;
-  runtime?: Pick<V2Runtime, "acquire" | "shutdown">;
+  runtime?: Pick<V2Runtime, "acquire" | "shutdown"> & { retire?(): Promise<void> };
   selection?: OpenCodeServiceSelection;
 }
 
 export class OpenCodeV2AgentClient implements AgentClient {
   readonly provider = "opencode";
   readonly capabilities: AgentCapabilityFlags;
-  private readonly runtime: Pick<V2Runtime, "acquire" | "shutdown">;
+  private readonly runtime: NonNullable<V2AgentOptions["runtime"]>;
   private readonly connections = new Map<string, V2Connection>();
   constructor(private readonly options: V2AgentOptions) {
     const bridge = options.bridge;
@@ -88,6 +88,9 @@ export class OpenCodeV2AgentClient implements AgentClient {
   }
   async isAvailable() {
     return true;
+  }
+  async retire() {
+    await this.runtime.retire?.();
   }
   async shutdown() {
     await this.runtime.shutdown();

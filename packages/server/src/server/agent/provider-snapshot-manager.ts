@@ -1406,10 +1406,7 @@ export class ProviderSnapshotManager {
     changed: ReadonlySet<AgentProvider>,
   ): void {
     this.targetUsageScopes.clear();
-    // A replaced client releases what it holds once no session runs on it.
-    for (const [provider, client] of Object.entries(this.providerClients)) {
-      if (clients[provider] !== client) client.retire?.();
-    }
+    const previousClients = this.providerClients;
     for (const provider of changed) {
       this.generation.providerStates.get(provider)?.discoveryLimit.clearQueue();
       this.usageActivityCache.delete(provider);
@@ -1425,6 +1422,15 @@ export class ProviderSnapshotManager {
     }
     this.generation = generation;
     this.providerClients = clients;
+    // Only a committed replacement can retire a client. Keep it in ownedClients for
+    // full shutdown since sessions may still be using it.
+    for (const [provider, previous] of Object.entries(previousClients)) {
+      if (previous !== clients[provider]) {
+        void Promise.resolve(previous.retire?.()).catch((err: unknown) =>
+          this.logger.warn({ err, provider }, "Failed to retire provider client"),
+        );
+      }
+    }
     this.warnUnknownProviderOverrides();
     this.clearProviderSnapshots([...changed]);
     this.refreshSchedule?.setProviders(this.getBackgroundRefreshProviderIds());
