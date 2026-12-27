@@ -80,6 +80,7 @@ export class V2Runtime {
   private current: Promise<Generation> | null = null;
   private generations = new Set<Generation>();
   private starts = new Set<Promise<Generation>>();
+  private retired = false;
   private closed = false;
   private readonly selection: Promise<OpenCodeServiceSelection>;
 
@@ -98,10 +99,10 @@ export class V2Runtime {
   }
 
   async acquire(input: V2RuntimeAcquireOptions = {}): Promise<V2Connection> {
-    if (this.closed) throw new Error("OpenCode runtime is closed");
     input.signal?.throwIfAborted();
     this.assertBridgePort();
     const selection = await raceProviderRefreshAbort(input.signal, this.selection);
+    if (this.retired || this.closed) throw new Error("OpenCode runtime is closed");
     if (selection.kind === "explicit") this.assertExplicitConfiguration();
     const pending = input.dedicated
       ? this.startTracked(input.dedicated)
@@ -133,7 +134,7 @@ export class V2Runtime {
       throw new Error("OpenCode helper server exited");
     }
     const connection = this.lease(generation, pending);
-    if (input.signal?.aborted || this.closed) {
+    if (input.signal?.aborted || this.closed || this.retired) {
       await connection.release();
       input.signal?.throwIfAborted();
       throw new Error("OpenCode runtime is closed");
@@ -182,6 +183,17 @@ export class V2Runtime {
       refreshLocation: generation.refreshLocation,
       exited: generation.exited,
     };
+  }
+
+  async retire(): Promise<void> {
+    this.retired = true;
+    // Detach first so a live session's last release stops the helper, even during startup.
+    const pending = this.current;
+    this.current = null;
+    const generation = await pending?.catch(() => null);
+    if (generation?.users === 0 && this.generations.delete(generation)) {
+      await generation.stop();
+    }
   }
 
   async shutdown(): Promise<void> {
