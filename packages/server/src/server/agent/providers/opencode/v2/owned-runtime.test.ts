@@ -9,7 +9,7 @@ import { OpenCodeBridge } from "../bridge.js";
 import { provisionLocalBridge } from "./bridge-provisioning.js";
 import { V2Runtime } from "./runtime.js";
 
-test("an owned helper uses an installed bridge once and survives catalog refresh", async () => {
+test("an owned helper survives catalog refresh and retires after the last session releases it", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "paseo-owned-opencode-"));
   const config = path.join(root, "config", "opencode");
   const script = path.join(root, "server.cjs");
@@ -49,7 +49,15 @@ test("an owned helper uses an installed bridge once and survives catalog refresh
     await first.release();
     const refreshed = await runtime.acquire({ fresh: true });
     expect((await refreshed.client.server.info()).pid).toBe(pid);
+    const session = refreshed.retain();
+    await runtime.retire();
+    await expect(runtime.acquire()).rejects.toThrow("closed");
+    expect(refreshed.releaseStopsServer()).toBe(false);
     await refreshed.release();
+    expect((await session.client.server.info()).pid).toBe(pid);
+    expect(session.releaseStopsServer()).toBe(true);
+    await session.release();
+    await expect(session.exited).resolves.toBeInstanceOf(Error);
   } finally {
     await runtime.shutdown();
     await bridge.close();

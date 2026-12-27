@@ -1,7 +1,7 @@
 import pino from "pino";
 import { BUILTIN_PROVIDER_IDS } from "@getpaseo/protocol/provider-manifest";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, onTestFinished, test, vi } from "vitest";
@@ -14,6 +14,7 @@ import type {
 import { isPlatform } from "../../test-utils/platform.js";
 import { createTempDir } from "../../test-utils/temp-dir.js";
 import { onlyEnabledProviders } from "../../test-utils/provider-overrides.js";
+import { waitForProcessExit } from "../../test-utils/process-probe.js";
 import { createTestLogger } from "../../test-utils/test-logger.js";
 import type {
   AgentClient,
@@ -2281,6 +2282,59 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
 });
 
 describe("ProviderSnapshotManager lifecycle", () => {
+  test("disabling OpenCode retires its idle v2 helper only on commit and leaves a re-enabled client alone", async () => {
+    const [root] = createWorkspaceDirectories(1, "opencode-disable");
+    const script = join(root, "opencode.cjs");
+    const record = join(root, "port");
+    writeFileSync(
+      script,
+      `
+      if (process.argv.includes("--version")) {
+        console.log("2.6.7");
+        return;
+      }
+      const server = require("node:http").createServer((request, response) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify(request.url === "/api/info"
+          ? { version: "2.6.7", pid: process.pid, urls: [], paths: { tmp: "/tmp" } }
+          : { data: [], cursor: {} }));
+      });
+      server.listen(0, "127.0.0.1", () => {
+        require("node:fs").writeFileSync(${JSON.stringify(record)}, String(server.address().port));
+        console.log("server listening on http://127.0.0.1:" + server.address().port);
+      });
+    `,
+    );
+    const manager = new ProviderSnapshotManager({
+      logger: createTestLogger(),
+      providerOverrides: {
+        opencode: {
+          enabled: true,
+          command: [process.execPath, script],
+          env: { PASEO_OPENCODE_SERVER_URL: "", OPENCODE_CONFIG_DIR: root, XDG_STATE_HOME: root },
+        },
+      },
+    });
+    const probe = async () => {
+      const client = manager.getAgentManagerProviderState().clients.opencode!;
+      expect(await client.listImportableSessions!({ cwd: root })).toEqual([]);
+      return Number(await readFile(record, "utf8"));
+    };
+    try {
+      const first = await probe();
+      const prepared = manager.prepareMutableProviderConfig({ opencode: { enabled: false } });
+      expect(await probe()).toBe(first);
+      prepared.commit();
+      manager.applyMutableProviderConfig({ opencode: { enabled: true } });
+      const second = await probe();
+      expect(second).not.toBe(first);
+      await waitForProcessExit({ kind: "tcp", port: first });
+      expect(await probe()).toBe(second);
+    } finally {
+      await manager.shutdown();
+    }
+  }, 15_000);
+
   test("owns every materialized client generation until daemon shutdown", async () => {
     const providerConfig = (generation: string) => ({
       claude: { enabled: false },
