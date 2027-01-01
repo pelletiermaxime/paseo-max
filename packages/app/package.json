@@ -123,7 +123,7 @@
     "expo-localization": "57.0.2",
     "expo-notifications": "57.0.23",
     "expo-router": "57.0.28",
-    "expo-sharing": "57.0.23",
+    "expo-sharing": "59.0.3",
     "expo-splash-screen": "57.0.10",
     "expo-sqlite": "57.0.4",
     "expo-symbols": "57.0.3",
